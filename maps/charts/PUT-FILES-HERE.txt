@@ -1,0 +1,1 @@
+Put NOAA nautical chart PDFs, ENC files, or other chart files in this folder. See README.md.

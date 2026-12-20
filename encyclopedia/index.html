@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encyclopedia — G^3 Offline Vault</title>
+<style>
+  :root {
+    --bg: #050805; --panel: #0a100c; --ink: #c8f5c8; --muted: #6f9a74;
+    --accent: #3dff7a; --line: #1c3a24;
+  }
+  body.night {
+    --bg: #141311; --panel: #1c1b18; --ink: #ddd9d0; --muted: #9e9a90;
+    --accent: #c8b89a; --line: #33302a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+  body { display: flex; flex-direction: column; font: 14px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  header {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex: 0 0 auto;
+  }
+  header h1 { margin: 0; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); flex: 1 1 auto; }
+  a.btn, button.btn {
+    color: var(--ink); text-decoration: none; background: var(--bg);
+    border: 1px solid var(--line); padding: 5px 10px; font: 12.5px/1.2 inherit; cursor: pointer;
+  }
+  a.btn:hover, button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  iframe { flex: 1 1 auto; width: 100%; border: 0; background: #fff; transition: filter 0.18s ease; }
+  html:not(.light) #wikiFrame,
+  html.dad.dad-night #wikiFrame {
+    background: #171614 !important;
+    filter: invert(0.91) hue-rotate(180deg) sepia(0.12) brightness(0.95) contrast(1.04);
+  }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<header>
+  <a class="btn" href="../">← Vault home</a>
+  <h1>Encyclopedia</h1>
+  <button class="btn" id="lightBtn" type="button" data-light-toggle aria-pressed="false">Light Mode</button>
+</header>
+<iframe id="wikiFrame" title="Offline Encyclopedia" src="http://127.0.0.1:8091/"></iframe>
+<script>
+(function () {
+  var host = location.hostname || '127.0.0.1';
+  var params = new URLSearchParams(location.search || '');
+  var q = (params.get('q') || '').trim();
+  var p = params.get('path') || '';
+  var base = 'http://' + host + ':8091';
+  function isSafeContentPath(path) {
+    if (!path || path.length > 300) { return false; }
+    if (path.indexOf('/content/') !== 0) { return false; }
+    if (path.indexOf('..') !== -1 || path.indexOf('\\') !== -1 || path.indexOf('//') !== -1) { return false; }
+    if (/[\x00-\x1f\x7f]/.test(path)) { return false; }
+    return true;
+  }
+  var url;
+  if (isSafeContentPath(p)) {
+    url = base + p;
+  } else if (q) {
+    url = base + '/search?pattern=' + encodeURIComponent(q);
+  } else {
+    url = base + '/';
+  }
+  document.getElementById('wikiFrame').src = url;
+
+})();
+</script>
+</body>
+</html>

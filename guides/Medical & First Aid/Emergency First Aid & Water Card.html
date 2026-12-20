@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergency First Aid &amp; Water Card — Offline Vault</title>
+<style>
+  :root {
+    --v-bg: #050805; --v-panel: #0a100c; --v-ink: #c8f5c8; --v-muted: #6f9a74;
+    --v-accent: #3dff7a; --v-line: #1c3a24; --v-warn: #e6c15a; --v-danger: #ff9f5a;
+    --v-input: #071009; --v-primary: #15281b; --v-track: #0f1f14;
+  }
+  body.night {
+    --v-bg: #141311; --v-panel: #1c1b18; --v-ink: #ddd9d0; --v-muted: #9e9a90;
+    --v-accent: #c8b89a; --v-line: #33302a; --v-warn: #e0b878; --v-danger: #e08a7e;
+    --v-input: #1c1b18; --v-primary: #c8b89a; --v-track: #24221d;
+    --v-toward: #c8b89a; --v-away: #e0b878;
+    --bg: #141311; --panel: #1c1b18; --ink: #ddd9d0; --muted: #9e9a90;
+    --accent: #c8b89a; --line: #33302a; --warn: #e0b878; --bad: #e08a7e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--v-bg); color: var(--v-ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--v-line); }
+  header h1 { font-size: 19px; margin: 0; color: var(--v-accent); letter-spacing: .3px; flex: 1 1 auto; }
+  a.home { color: var(--v-ink); text-decoration: none; border: 1px solid var(--v-line); padding: 6px 11px; border-radius: 8px; font-size: 13px; }
+  a.home:hover { border-color: var(--v-accent); color: var(--v-accent); }
+  button { cursor: pointer; border: 1px solid var(--v-line); background: var(--v-panel); color: var(--v-ink); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-family: inherit; }
+  button:hover { border-color: var(--v-accent); }
+  nav.jump { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 0; }
+  nav.jump a { color: var(--v-muted); text-decoration: none; border: 1px solid var(--v-line); border-radius: 999px; padding: 3px 11px; font-size: 12.5px; }
+  nav.jump a:hover { color: var(--v-accent); border-color: var(--v-accent); }
+  main { padding: 14px 18px 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; max-width: 1200px; }
+  section.card { background: var(--v-panel); border: 1px solid var(--v-line); border-radius: 10px; padding: 14px 16px 16px; }
+  section.card.wide { grid-column: 1 / -1; }
+  h2 { font-size: 15px; color: var(--v-accent); margin: 0 0 6px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  h3 { font-size: 13.5px; color: var(--v-accent); margin: 12px 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  p { margin: 6px 0; }
+  .sub { color: var(--v-muted); font-size: 12.5px; }
+  ol, ul { margin: 6px 0 0 20px; padding: 0; }
+  li { margin: 5px 0; }
+  li b, p b, td b { color: var(--v-ink); }
+  a { color: var(--v-accent); }
+  .callout { border-left: 3px solid var(--v-danger); padding: 4px 10px; margin: 8px 0; }
+  .dont { color: var(--v-danger); }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13.5px; }
+  th { text-align: left; color: var(--v-accent); font-size: 12.5px; padding: 6px 8px; border-bottom: 1px solid var(--v-line); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--v-line); vertical-align: top; }
+  .steps { counter-reset: s; list-style: none; margin-left: 0; }
+  .steps li { position: relative; padding-left: 30px; }
+  .steps > li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--v-accent); color: var(--v-accent); text-align: center; line-height: 20px; font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .calc { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-top: 8px; }
+  .calc label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--v-muted); }
+  .calc label.check { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 7px; }
+  input, select { background: var(--v-input); color: var(--v-ink); border: 1px solid var(--v-line); border-radius: 8px; padding: 6px 9px; font: inherit; font-size: 14px; }
+  input[type=number] { width: 110px; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--v-accent); }
+  .result { margin-top: 10px; border: 1px solid var(--v-accent); border-radius: 10px; padding: 10px 12px; }
+  .result .big { font-size: 20px; font-weight: 600; color: var(--v-accent); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .files { list-style: none; margin-left: 0; }
+  .files li { margin: 6px 0; }
+  .disclaimer { margin: 14px 18px 8px; padding: 10px 14px; border: 1px dashed var(--v-warn); border-radius: 10px; color: var(--v-warn); font-size: 13px; max-width: 1164px; }
+  footer.small { color: var(--v-muted); font-size: 12px; padding: 0 18px 20px; max-width: 1200px; }
+  @media print {
+    body, body.night { background: #fff; color: #000; --v-ink: #000; --v-muted: #333; --v-accent: #000; --v-line: #999; --v-panel: #fff; --v-warn: #000; --v-danger: #000; --v-input: #fff; }
+    nav.jump, #lightBtn, a.home { display: none; }
+    main { display: block; }
+    section.card { break-inside: avoid; margin-bottom: 10px; }
+    a { color: #000; text-decoration: none; }
+  }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="../../">← Vault home</a>
+  <h1>Emergency First Aid &amp; Water Card</h1>
+  <button id="lightBtn" type="button" data-light-toggle aria-pressed="false">Light Mode</button>
+</header>
+<nav class="jump">
+  <a href="#bleed">Stop the Bleed</a>
+  <a href="#cold">Hypothermia &amp; cold water</a>
+  <a href="#water">Water disinfection</a>
+  <a href="#ors">Oral rehydration</a>
+  <a href="#files">PDF guides</a>
+</nav>
+<main>
+
+<section class="card" id="bleed">
+  <h2>Stop the Bleed — life-threatening bleeding</h2>
+  <p class="sub">Source: American College of Surgeons Stop the Bleed® poster, “Three Ways to Control Bleeding” handout, and “Save a Life” flowchart (stopthebleed.org).</p>
+  <ol class="steps">
+    <li><b>Make sure you are safe.</b> Look for <b>life-threatening bleeding</b>: blood that is spurting, pooling, or soaking through clothing; bleeding that won’t stop.</li>
+    <li><b>Call 911</b> (or hail the Coast Guard on VHF Ch 16 afloat) — have someone call while you act.</li>
+    <li><b>Apply pressure with hands.</b> Use steady, <b>direct pressure directly on the wound</b>. Use any clean cloth if you have one.</li>
+    <li><b>Apply a dressing and press.</b> If bleeding is from an <b>arm or leg</b> and a tourniquet is not available, or from the <b>neck, shoulder or groin</b> (where a tourniquet can’t go): <b>pack the wound</b> with bleeding-control (hemostatic) gauze if you have it, otherwise plain gauze or clean cloth, and keep pressing hard.</li>
+    <li><b>Apply a tourniquet</b> for life-threatening bleeding from an arm or leg if one is available:
+      <ul>
+        <li><b>Wrap</b> it around the limb <b>above the bleeding site</b> (between the wound and the body).</li>
+        <li><b>Wind</b> the windlass and <b>tighten until the bleeding stops</b>.</li>
+        <li><b>Secure</b> the windlass.</li>
+        <li><b>Note the TIME</b> it was applied (write it on the tourniquet or the person).</li>
+      </ul>
+    </li>
+    <li>Keep firm direct pressure on until emergency responders take over.</li>
+  </ol>
+  <p class="sub">A tourniquet is painful when tight enough to work — that is expected. Hands-on practice in a Stop the Bleed class is strongly recommended.</p>
+</section>
+
+<section class="card" id="cold">
+  <h2>Hypothermia &amp; cold-water immersion</h2>
+  <p class="sub">Sources: U.S. Coast Guard cold-water safety guidance (BoatSafe365); Wilderness Medical Society hypothermia clinical practice guidelines (2019 update) and WMS cold-water immersion teaching material. Puget Sound surface water is roughly 45–52°F (about 7–11°C) — cold enough for cold shock and hypothermia.</p>
+  <h3>If you fall in: the 1-10-1 principle</h3>
+  <ul>
+    <li><b>1 minute — cold shock.</b> The sudden cold causes an involuntary gasp and loss of breath control. <b>Get your breathing under control</b>; keep your airway out of the water. A life jacket keeps you afloat while you do this.</li>
+    <li><b>10 minutes — meaningful movement.</b> You have about 10 minutes of useful movement before cold hands and muscles stop working (“cold incapacitation”). Use them to <b>self-rescue, get out, or signal</b>.</li>
+    <li><b>1 hour — hypothermia.</b> Unconsciousness from hypothermia typically takes around an hour (longer with flotation and protective clothing). Rescue is still possible well after movement is lost.</li>
+  </ul>
+  <p><b>In the water:</b> wear a life jacket <b>before</b> you need it. Stay with the boat if it floats. If you can’t get out, limit swimming, keep clothes on, and use the <b>H.E.L.P. position</b> (knees to chest, arms crossed) — or huddle with others — to slow heat loss (USCG).</p>
+  <h3>Rescue and rewarming</h3>
+  <ul>
+    <li><b>Rescue gently and keep the person horizontal</b> when taking them from the water. Don’t pull them straight up and out quickly if you can avoid it, and don’t let them climb out under their own effort if you can lift them (WMS).</li>
+    <li>Get them out of wind and wet. <b>Remove wet clothing</b> (cut it off rather than making them struggle), dry them, and wrap them in dry insulation plus a windproof/vapor barrier (tarp, plastic, sleeping bag).</li>
+    <li><b>Handle gently and keep them lying down.</b> Limit standing, walking and limb movement at first (WMS).</li>
+    <li>Add heat to the <b>chest, armpits and back</b> (warm packs/bottles wrapped in cloth, another person’s warmth) — not mainly to arms and legs (WMS).</li>
+    <li>If alert and able to swallow, give <b>warm, sweet (high-carbohydrate) drinks and food</b> — not hot enough to burn (WMS).</li>
+    <li>Someone who stops shivering and becomes confused, drowsy or clumsy may be more severely hypothermic: handle very gently, keep horizontal, and get emergency help.</li>
+  </ul>
+  <div class="callout">
+    <b>Afterdrop:</b> core temperature can keep falling <b>after</b> the person is out of the water, especially if cold blood from the arms and legs returns to the heart. Standing, walking, rough handling or warm baths make this worse and can cause collapse (WMS).
+    <h3 class="dont">Do NOT</h3>
+    <ul>
+      <li><b>Don’t put the person in a warm shower or bath</b> for initial rewarming — it can cause collapse, even if they seem only mildly hypothermic (WMS).</li>
+      <li><b>Don’t let them walk it off or exercise</b> right after rescue, and avoid unnecessary movement (Army ATP 4-02.11, WMS).</li>
+      <li><b>Don’t give alcohol</b> (Army ATP 4-02.11), and don’t give drinks to anyone who is drowsy or not fully alert.</li>
+      <li><b>Don’t use direct high heat</b> on cold skin (it burns easily), and don’t rely on small hand-warmer packets to rewarm the core (WMS).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="card wide" id="water">
+  <h2>Emergency water disinfection</h2>
+  <p class="sub">Sources: CDC “How to Make Water Safe in an Emergency” (Sept 2024) and CDC print sheet CS334749-A; EPA “Emergency Disinfection of Drinking Water”.</p>
+  <p class="callout">If water may contain <b>fuel, toxic chemicals, or radioactive material</b>, boiling, bleach or filtering will <b>not</b> make it safe — use another source (CDC).</p>
+  <h3>Boil (best method)</h3>
+  <ol>
+    <li>If cloudy, filter through a clean cloth, paper towel or coffee filter, or let it settle and pour off the clear water.</li>
+    <li>Bring to a <b>rolling boil for 1 minute</b> (at elevations <b>above 6,500 ft, boil for 3 minutes</b>) — CDC. (EPA gives the same 1 minute, with 3 minutes above 5,000 ft / 1,000 m; use 3 minutes if unsure.)</li>
+    <li>Let cool and store in clean containers with tight covers.</li>
+  </ol>
+  <h3>Disinfect with unscented household bleach (if you can’t boil)</h3>
+  <ul>
+    <li>Use only <b>regular, unscented</b> liquid chlorine bleach. Don’t use scented, “color-safe,” or cleaner-added bleach. Check the label for the sodium hypochlorite % (CDC: typically 5%–9%).</li>
+    <li>Stir well and <b>let stand at least 30 minutes</b> before using.</li>
+    <li><b>Double the amount</b> if the water is <b>cloudy, murky, colored, or very cold</b>.</li>
+    <li>EPA: afterwards the water should have a slight chlorine odor; if not, repeat the dose and wait another 15 minutes. Disinfectants don’t work as well as boiling against parasites like <i>Cryptosporidium</i> and <i>Giardia</i> (CDC).</li>
+  </ul>
+  <table>
+    <thead><tr><th>Water</th><th>CDC: bleach 5%–9%</th><th>EPA: 6% bleach</th><th>EPA: 8.25% bleach</th></tr></thead>
+    <tbody>
+      <tr><td>1 quart / 1 liter</td><td>2 drops (0.1 mL)</td><td>2 drops</td><td>2 drops</td></tr>
+      <tr><td>1 gallon</td><td>8 drops (½ mL) — a little less than ⅛ tsp</td><td>8 drops</td><td>6 drops</td></tr>
+      <tr><td>2 gallons</td><td>—</td><td>16 drops (¼ tsp)</td><td>12 drops (⅛ tsp)</td></tr>
+      <tr><td>4 gallons</td><td>—</td><td>⅓ tsp</td><td>¼ tsp</td></tr>
+      <tr><td>5 gallons</td><td>40 drops (2½ mL) — ½ tsp</td><td>not listed — use ½ tsp (CDC, 5%–9%)</td><td>not listed — between ¼ and ½ tsp (EPA 4 gal = ¼ tsp, 8 gal = ½ tsp)</td></tr>
+      <tr><td colspan="4" class="sub">EPA gives 4 gal = ⅓ tsp (6%) / ¼ tsp (8.25%) and 8 gal = ⅔ tsp (6%) / ½ tsp (8.25%); EPA’s teaspoon amounts for 4+ gallons are a little less than its per-gallon drop rate would give.</td></tr>
+      <tr><td>8 gallons</td><td>—</td><td>⅔ tsp</td><td>½ tsp</td></tr>
+    </tbody>
+  </table>
+  <p class="sub">CDC’s current table gives one dose for any bleach labeled 5%–9% sodium hypochlorite; EPA lists separate doses for 6% and 8.25%. “—” = not listed in that agency’s table. Older 5.25%–6% bleach follows the 6% column.</p>
+
+  <h3>Bleach dose calculator</h3>
+  <div class="calc">
+    <label>Bleach strength
+      <select id="pct">
+        <option value="cdc">5%–9% (CDC table)</option>
+        <option value="epa6">6% / 5.25–6% (EPA)</option>
+        <option value="epa825">8.25% (EPA)</option>
+      </select>
+    </label>
+    <label>Amount of water
+      <input id="vol" type="number" min="0" step="any" value="1" inputmode="decimal">
+    </label>
+    <label>Unit
+      <select id="unit">
+        <option value="gal">gallons</option>
+        <option value="qt">quarts</option>
+        <option value="l">liters</option>
+      </select>
+    </label>
+    <label class="check"><input id="cloudy" type="checkbox"> Cloudy / colored / very cold (double)</label>
+  </div>
+  <div class="result" id="result" aria-live="polite"></div>
+  <p class="sub">Quarts and liters are treated as the same amount, as in the CDC/EPA tables (“1 quart/liter”). Measure small amounts with a medicine dropper.</p>
+</section>
+
+<section class="card" id="ors">
+  <h2>Oral rehydration solution (ORS) — home recipe</h2>
+  <p class="sub">Source: World Health Organization (WHO EMRO cholera guidance).</p>
+  <p>For dehydration from diarrhea or vomiting, when ORS packets aren’t available, mix:</p>
+  <ul>
+    <li><b>½ teaspoon of salt</b></li>
+    <li><b>6 teaspoons of sugar</b></li>
+    <li><b>1 liter of clean, safe drinking water</b> (boiled/treated as above if needed)</li>
+  </ul>
+  <p>Stir until fully dissolved. Use level teaspoons and measure carefully — too much salt can be harmful.</p>
+  <p class="sub">Hesperian’s <i>Where There Is No Doctor</i> (p. 153) gives a similar home mix: ½ level teaspoon of salt and 8 level teaspoons of sugar in 1 liter of clean water, and says to taste it before adding sugar to be sure it is less salty than tears; give small sips every 5 minutes. If ORS packets are available, use them as directed on the packet. Seek medical help for severe dehydration (very little urine, lethargy, sunken eyes) — especially in babies, children and older adults.</p>
+</section>
+
+<section class="card" id="files">
+  <h2>PDF guides in this folder</h2>
+  <ul class="files">
+    <li><a href="Hesperian-Where-There-Is-No-Doctor-2025.pdf">Where There Is No Doctor</a> — Hesperian Health Guides, 2025 updated printing (503 pp)</li>
+    <li><a href="Hesperian-Where-There-Is-No-Dentist-2024.pdf">Where There Is No Dentist</a> — Hesperian Health Guides, 2024 (248 pp)</li>
+    <li><a href="US-Army-ATP-4-02.11-Casualty-Response-TCCC-and-First-Aid-2026.pdf">U.S. Army ATP 4-02.11 — Casualty Response, Tactical Combat Casualty Care, and First Aid</a> (March 2026; supersedes TC 4-02.1)</li>
+  </ul>
+</section>
+
+</main>
+<div class="disclaimer"><b>Emergency reference only.</b> This card summarizes published guidance from ACS Stop the Bleed, the U.S. Coast Guard, the Wilderness Medical Society, CDC, EPA and WHO. It is not a substitute for training or professional medical care. In an emergency call 911, or VHF Channel 16 on the water.</div>
+<footer class="small">Offline Vault · works fully offline · Light/Dark mode preference is saved on this device.</footer>
+<script>
+(function () {
+  // ---------- Night mode ----------
+
+  // ---------- Bleach dose calculator ----------
+  // Base doses in drops for CLEAR water. Quarts and liters are treated alike ("1 quart/liter").
+  // CDC (5%-9%): 2 drops per qt/L, 8 per gal, 40 per 5 gal.
+  // EPA 6%: 2 per qt/L, 8 per gal, 16 per 2 gal, 1/3 tsp per 4 gal, 2/3 tsp per 8 gal.
+  // EPA 8.25%: 2 per qt/L, 6 per gal, 12 per 2 gal, 1/4 tsp per 4 gal, 1/2 tsp per 8 gal.
+  var DROPS_PER_TSP = 80; // matches published tables: 16 drops = 1/4 tsp, 40 drops = 1/2 tsp
+
+  function dropsFor(kind, quarts) {
+    if (kind === 'epa825') {
+      // 2 drops at 1 qt/L; 1.5 drops per qt/L (6 per gal) for larger amounts
+      return quarts <= 1 ? 2 * quarts : 1.5 * quarts;
+    }
+    return 2 * quarts; // CDC 5%-9% and EPA 6%: 2 drops per qt/L = 8 per gallon
+  }
+
+  function fmtNum(x) {
+    var r = Math.round(x * 100) / 100;
+    return String(r);
+  }
+
+  // EPA teaspoon rows (linear in volume): 6%: 1/4 tsp @2 gal, 1/3 @4, 2/3 @8  -> tsp = gal/8
+  //                                       8.25%: 1/8 tsp @2 gal, 1/4 @4, 1/2 @8 -> tsp = gal/16
+  function tspFor(kind, gallons) {
+    if (kind === 'cdc') { return gallons / 10; } // CDC: 5 gal = 1/2 tsp
+    return kind === 'epa825' ? gallons / 16 : gallons / 12;
+  }
+
+  function fracText(x) {
+    var fr = [[1/8, '\u215b'], [1/4, '\u00bc'], [1/3, '\u2153'], [1/2, '\u00bd'], [2/3, '\u2154'], [3/4, '\u00be']];
+    var whole = Math.floor(x + 1e-9);
+    var rem = x - whole;
+    var best = '', bestDiff = 0.015;
+    for (var i = 0; i < fr.length; i++) {
+      var d = Math.abs(rem - fr[i][0]);
+      if (d < bestDiff) { bestDiff = d; best = fr[i][1]; }
+    }
+    if (best === '' && rem < 0.015) { return whole > 0 ? String(whole) : '0'; }
+    if (best !== '') { return (whole > 0 ? whole + ' ' : '') + best; }
+    return fmtNum(x);
+  }
+
+  function calc() {
+    var kind = document.getElementById('pct').value;
+    var vol = parseFloat(document.getElementById('vol').value);
+    var unit = document.getElementById('unit').value;
+    var cloudy = document.getElementById('cloudy').checked;
+    var out = document.getElementById('result');
+    if (!isFinite(vol) || vol <= 0) {
+      out.innerHTML = '<span class="sub">Enter an amount of water greater than zero.</span>';
+      return;
+    }
+    var quarts = unit === 'gal' ? vol * 4 : vol;
+    var gallons = quarts / 4;
+    var mult = cloudy ? 2 : 1;
+    var unitName = unit === 'gal' ? (vol === 1 ? 'gallon' : 'gallons') : unit === 'qt' ? (vol === 1 ? 'quart' : 'quarts') : (vol === 1 ? 'liter' : 'liters');
+    var tail = 'to ' + fmtNum(vol) + ' ' + unitName + ' of water' + (cloudy ? ' (doubled for cloudy/colored/very cold water)' : '') + '.</div>';
+    var html;
+    if (gallons > 2) {
+      // Larger batches: published amounts are in teaspoons (CDC 5 gal = 1/2 tsp; EPA rows at 4 and 8 gal)
+      var tsp = tspFor(kind, gallons) * mult;
+      html = '<div class="big">Add about ' + fracText(tsp) + ' tsp of bleach</div>' + tail +
+        '<div class="sub">about ' + fmtNum(tsp * 5) + ' mL \u00b7 stir well and let stand at least 30 minutes. Use a measuring spoon.</div>';
+    } else {
+      var drops = dropsFor(kind, quarts) * mult;
+      var rounded = Math.round(drops * 10) / 10;
+      html = '<div class="big">Add ' + fmtNum(rounded) + ' drops of bleach</div>' + tail +
+        '<div class="sub">about ' + fmtNum(drops / 16) + ' mL (CDC: 8 drops \u2248 \u00bd mL) \u00b7 stir well and let stand at least 30 minutes.</div>';
+      if (drops < 1) { html += '<div class="sub">Less than 1 drop: treat a larger batch (1 quart/liter = 2 drops) instead.</div>'; }
+    }
+    out.innerHTML = html;
+  }
+  ['pct', 'vol', 'unit', 'cloudy'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', calc);
+    el.addEventListener('change', calc);
+  });
+  calc();
+})();
+</script>
+</body>
+</html>

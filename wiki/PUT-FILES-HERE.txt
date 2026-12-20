@@ -1,0 +1,1 @@
+Drop Kiwix .zim encyclopedia files in this folder. See README.md for the download list.

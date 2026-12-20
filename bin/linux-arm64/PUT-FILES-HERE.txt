@@ -1,0 +1,1 @@
+Put the Linux ARM64 caddy and kiwix-serve binaries in this folder. See README.md.

@@ -1,0 +1,1 @@
+Put the macOS Apple Silicon caddy and kiwix-serve binaries in this folder. See README.md.

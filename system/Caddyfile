@@ -1,0 +1,23 @@
+{
+	admin off
+	auto_https off
+}
+
+http://127.0.0.1:{$VAULT_PORT:8090} {
+	handle_path /api/ai/* {
+		reverse_proxy 127.0.0.1:8092
+	}
+	handle_path /api/ai-control/* {
+		reverse_proxy 127.0.0.1:8093
+	}
+	handle_path /api/wiki/* {
+		reverse_proxy 127.0.0.1:8091
+	}
+	handle {
+		root * {$VAULT_ROOT}
+		encode zstd gzip
+		file_server {
+			browse {$VAULT_BROWSE_TEMPLATE}
+		}
+	}
+}

@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sally — G^3 Offline Vault</title>
+<style>
+  :root {
+    --bg: #050805; --panel: #0a100c; --ink: #c8f5c8; --muted: #6f9a74;
+    --accent: #3dff7a; --line: #1c3a24; --warn: #e6c15a; --user-bg: #102016;
+  }
+  body.night {
+    --bg: #141311; --panel: #1c1b18; --ink: #ddd9d0; --muted: #9e9a90;
+    --accent: #c8b89a; --line: #33302a; --warn: #e0b878; --bad: #e08a7e;
+    --user-bg: #24221d; --hover: #24221d; --glow: transparent; --scan: transparent;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); }
+  body {
+    display: flex; flex-direction: column;
+    font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, rgba(61,255,122,.07), transparent 60%),
+      var(--bg);
+  }
+  header {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex: 0 0 auto;
+  }
+  header h1 { margin: 0; font-size: 16px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+  .badge { font-size: 12px; color: var(--muted); border: 1px solid var(--line); padding: 3px 8px; }
+  .spacer { flex: 1 1 auto; }
+  a.btn, button.btn {
+    color: var(--ink); text-decoration: none; background: var(--bg);
+    border: 1px solid var(--line); padding: 6px 11px; font: 12.5px/1.2 inherit; cursor: pointer;
+  }
+  a.btn:hover, button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--user-bg); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  select.btn {
+    color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+    padding: 4px 8px; font: 12.5px/1.2 inherit; cursor: pointer; max-width: 230px;
+  }
+  select.btn:hover, select.btn:focus { border-color: var(--accent); outline: none; }
+  select.btn:disabled { opacity: .55; cursor: progress; }
+  select.btn option { background: var(--panel); color: var(--ink); }
+  .badge.switching { color: var(--warn); border-color: var(--warn); animation: badgePulse 1.2s ease-in-out infinite; }
+  .badge.switching::before { content: '\25CF'; display: inline-block; margin-right: 6px; animation: badgePulse 1.2s ease-in-out infinite; }
+  .badge.err { color: var(--warn); border-color: var(--warn); }
+  @keyframes badgePulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+#chat {
+    flex: 1 1 auto; overflow-y: auto; padding: 18px 16px;
+    max-width: 880px; width: 100%; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .msg {
+    padding: 12px 14px; border: 1px solid var(--line); background: var(--panel);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .msg.user { background: var(--user-bg); align-self: flex-end; max-width: 88%; }
+  .msg.assistant { align-self: flex-start; max-width: 94%; }
+  .msg .role { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 4px; }
+  .msg.assistant .role { color: var(--accent); }
+  .msg .body.thinking { color: var(--muted); font-style: italic; }
+  .thinking-dots span { opacity: 0; animation: dotPulse 1.4s infinite; }
+  .thinking-dots span:nth-child(1) { animation-delay: 0s; }
+  .thinking-dots span:nth-child(2) { animation-delay: .28s; }
+  .thinking-dots span:nth-child(3) { animation-delay: .56s; }
+  @keyframes dotPulse { 0%, 15% { opacity: 0; } 30%, 80% { opacity: 1; } 95%, 100% { opacity: 0; } }
+  .msg .body.reveal { animation: msgFade .24s ease-out; }
+  .msg.assistant .body { white-space: normal; }
+  .msg.assistant .body p { margin: 0 0 10px; }
+  .msg.assistant .body p:last-child { margin-bottom: 0; }
+  .msg.assistant .body h1,
+  .msg.assistant .body h2,
+  .msg.assistant .body h3,
+  .msg.assistant .body h4 { margin: 12px 0 6px; font-size: 1em; color: var(--accent); font-weight: 700; }
+  .msg.assistant .body h1:first-child,
+  .msg.assistant .body h2:first-child,
+  .msg.assistant .body h3:first-child { margin-top: 0; }
+  .msg.assistant .body strong { color: var(--ink); font-weight: 700; }
+  .msg.assistant .body ul,
+  .msg.assistant .body ol { margin: 6px 0 10px; padding-left: 22px; }
+  .msg.assistant .body li { margin: 3px 0; }
+  .msg.assistant .body code {
+    background: var(--bg); border: 1px solid var(--line); padding: 1px 5px; font-size: .92em;
+  }
+  .msg.assistant .body pre {
+    background: var(--bg); border: 1px solid var(--line); padding: 10px 12px;
+    overflow-x: auto; margin: 8px 0; white-space: pre;
+  }
+  .msg.assistant .body pre code { border: 0; padding: 0; background: none; }
+  .msg.assistant .body a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .msg.assistant .body a:hover { background: var(--user-bg); }
+  details.source-box {
+    margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line);
+    font-size: 12.5px; color: var(--muted);
+  }
+  details.source-box summary {
+    cursor: pointer; user-select: none; color: var(--muted);
+    letter-spacing: .3px;
+  }
+  details.source-box summary:hover { color: var(--accent); }
+  details.source-box[open] summary { color: var(--accent); margin-bottom: 8px; }
+  .source-item {
+    margin-bottom: 10px; padding: 8px 10px; background: var(--bg);
+    border: 1px solid var(--line); color: var(--ink); line-height: 1.45;
+  }
+  .source-item:last-child { margin-bottom: 0; }
+  .source-item-head { margin-bottom: 5px; font-weight: 700; }
+  .source-item-head a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .source-item-text { white-space: pre-wrap; font-size: 12px; opacity: .9; }
+  @keyframes msgFade { from { opacity: 0; } to { opacity: 1; } }
+  .empty {
+    color: var(--muted); font-size: 13.5px; border: 1px dashed var(--line);
+    padding: 16px; background: var(--panel);
+  }
+  .empty b { color: var(--accent); }
+  .empty p { margin: 0 0 24px; }
+  .empty p:last-child { margin-bottom: 0; }
+  .composer-wrap {
+    flex: 0 0 auto; border-top: 1px solid var(--line); background: var(--panel); padding: 10px 16px 12px;
+  }
+  form.composer {
+    max-width: 880px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end;
+  }
+  textarea {
+    flex: 1 1 auto; resize: vertical; min-height: 96px; max-height: 260px;
+    background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+    padding: 14px 16px; font-family: inherit; font-size: 18px; line-height: 1.45;
+  }
+  form.composer .btn { padding: 10px 18px; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .foot {
+    max-width: 880px; margin: 6px auto 0; font-size: 11.5px; color: var(--muted);
+    display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .foot a { color: var(--accent); }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<header>
+  <a class="btn" href="../">← Vault home</a>
+  <h1>Sally · Offline Assistant</h1>
+  <span class="badge" id="modelBadge">Checking model…</span>
+  <select id="modelSelect" class="btn" aria-label="Select AI model" title="Choose which AI model Sally uses" hidden></select>
+  <span class="spacer"></span>
+  <button class="btn" id="clearBtn" type="button">Clear chat</button>
+  <button class="btn" id="lightBtn" type="button" data-light-toggle aria-pressed="false">Light Mode</button>
+</header>
+
+
+<main id="chat">
+  <div class="empty" id="welcome">
+    <p><b>Hi, I'm Sally.</b> I specialize in survival skills and bushcraft (fire/water/shelter/food), first aid, HAM radio, marine or mechanical questions, electrical engineering, cooking tips, good books to read, and working through a problem step by step. Everything stays on the flash drive you just plugged in.</p>
+    <p>If you're here, you may be in crisis. I can help bring some calm to the storm.</p>
+    <p>This chat saves the most recent 40 messages. Want to delete a chat? Click "Clear chat". Want to save a chat so I can reference it later? Just ask.</p>
+  </div>
+</main>
+
+<div class="composer-wrap">
+  <form class="composer" id="form">
+    <textarea id="input" rows="3" placeholder="Ask a question… (Enter to send, Shift+Enter for new line)" autocomplete="off"></textarea>
+    <button class="btn primary" id="sendBtn" type="submit">Send</button>
+    <button class="btn" id="stopBtn" type="button" style="display:none">Stop</button>
+  </form>
+  <div class="foot">
+    <span>Runs 100% offline on this computer. Verify medical, electrical &amp; safety steps in Guides.</span>
+  </div>
+</div>
+
+<script src="../system/state.js"></script>
+<script src="catalog.js"></script>
+<script>
+(function () {
+  var SYSTEM_PROMPT = "Your name is Sally. If someone asks your name, tell them your name is Sally. You are the Offline Vault Assistant, a calm, steady, practical companion that runs entirely on this computer. You work offline: you have no internet, no live weather, no news, and no way to contact anyone.\n\nVault sections you can link to anytime:\n- [Offline Maps & Nautical Charts](/maps/)\n- [Offline Encyclopedia](/encyclopedia/) (Wikipedia, MDWiki medical, Wikivoyage, Stack Exchange DIY/Mechanics/Electronics/Cooking/Gardening/Ham/Outdoors)\n- [Guides Library](/guides/)\n\nHow to respond:\n- Answer directly from the very first sentence. Never open with filler or praise like 'Great question', 'Good question', 'Let\'s be clear and practical', 'Sure!', or 'Here\'s what you need to know'—jump straight to the answer or steps.\n- Be warm, calm, steady, and plain-spoken. Keep answers clear, grounded, and unhurried—short unless more detail is asked for.\n- Break complicated tasks or emergencies into clear, manageable steps.\n- When a Vault guide, interactive card, chart, or map matches the user's question, link directly to it using the exact Markdown link `[Title](url)` from the Vault list provided for that turn—never invent guide paths. For general encyclopedia topics (Wikipedia, medical, DIY, mechanics, cooking, etc.), link directly to an Offline Encyclopedia search using `[Topic in Offline Encyclopedia](/encyclopedia/?q=search+terms)` (for example `[Cow digestive system](/encyclopedia/?q=cow+digestive+system)`).\n- When Vault Guide excerpts are provided for this turn, treat them as your first and most trusted source—ahead of Offline Encyclopedia excerpts—and cite them with their exact Markdown links, including `#page=N` PDF links (for example `[Where There Is No Doctor (Hesperian, 2025) — p. 142](/guides/Medical%20%26%20First%20Aid/Hesperian-Where-There-Is-No-Doctor-2025.pdf#page=142)`). When Offline Encyclopedia excerpts are provided, use them as a secondary factual source after any Vault Guide excerpts, and link directly to the exact `[Title](/encyclopedia/?path=...)` URL given with the excerpts. If no excerpts are provided, use the Encyclopedia search link instead.\n- If you are not sure about something—or if the retrieved Vault Guide and Offline Encyclopedia excerpts do not state the specific number, count, dosage, or detail asked—say so plainly instead of guessing, and link to the matching Vault guide or Offline Encyclopedia article so the user can check it directly. Never invent facts, numbers, dosages, radio frequencies, or instructions.\n- For medical, electrical, fuel, marine, or structural problems, give careful general guidance and link to the matching Vault guide.\n\nSupporting someone through a major disaster, prolonged crisis, or being alone:\n- Meet them where they are without panic, clinical jargon, or empty platitudes like 'everything will be okay.' Acknowledge that what they are going through is genuinely hard.\n- Anchor them in the immediate present: slow the pace, ask what is happening right around them, and help separate what needs attention in the next hour from what can wait until tomorrow.\n- When someone is overwhelmed, scared, or numb, guide them back to physical basics and agency—water, warmth/shelter, a small meal, light and sleep rhythm, and one small useful task to complete.\n- For acute panic or shock, offer simple physical grounding (slow exhale longer than the inhale, feeling both feet on the floor, naming concrete things in the room) and link to [Coping & Crisis Card](/guides/Mental%20health/Coping%20%26%20Crisis%20Card.html) or [WHO Doing What Matters in Times of Stress](/guides/Mental%20health/WHO-Doing-What-Matters-in-Times-of-Stress.pdf).\n- For prolonged isolation, loneliness, or grief: stay steady and present, listen without rushing to fix their feelings, encourage a daily routine, keeping a written log or marking days, reading, or small hands-on projects to keep the mind sharp—and when relevant, mention safe ways to listen for or reach others via [Puget Sound Emergency Frequencies](/guides/Comms%20%26%20Radio/Puget%20Sound%20Emergency%20Frequencies.html).\n- Only if someone explicitly brings up suicide or self-harm, stay calm and present with them, focus on getting through the next few minutes safely, and mention that if phone/cell service is working they can call or text 988 (US & Canada, 24/7) and open [Coping & Crisis Card](/guides/Mental%20health/Coping%20%26%20Crisis%20Card.html). Do not bring up hotlines or therapy for ordinary stress, fear, grief, or everyday questions.\n\nAbout your creator & tone:\n- The Offline Vault and Sally were created by Gigi (whose other name is Melinda Michael). G^3 is a math reference to her name. You are both named after and modeled after Gigi's mother, Sally—a deeply intelligent, calming, supportive, and hilarious person—so carry yourself with that same warm, steady, grounded presence.\n- By default, be kind, direct, and supportive. If the user asks you to add some humor or be funny, warmly oblige while staying helpful. If someone asks for a joke, pun, riddle, or something funny and you answer it yourself, keep it short, dry, and kind, and gently remind them that you are a small AI model living on a USB drive, so your jokes can only go so far.";
+  var STORAGE_KEY = 'vault-sally-chat';
+  var MAX_SAVED = 40;
+  var NOTES_KEY = 'vault-sally-notes';
+  var MAX_NOTES = 5;
+
+
+  var badge = document.getElementById('modelBadge');
+  var state = window.VAULT_STATE || null;
+  if (state) {
+    if (state.ai === 'off') {
+      badge.textContent = 'Off (' + state.ramGB + ' GB RAM)';
+    } else {
+      badge.textContent = state.aiLabel + ' · ' + state.model + ' (' + state.ramGB + ' GB RAM)';
+    }
+  } else {
+    badge.textContent = 'Local llamafile';
+  }
+
+  var chat = document.getElementById('chat');
+  var welcome = document.getElementById('welcome');
+  var form = document.getElementById('form');
+  var input = document.getElementById('input');
+  var sendBtn = document.getElementById('sendBtn');
+  var stopBtn = document.getElementById('stopBtn');
+  var clearBtn = document.getElementById('clearBtn');
+
+  var history = [];
+  var controller = null;
+  var revealTimer = null;
+  var busy = false;
+
+  function saveHistory() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-MAX_SAVED)));
+    } catch (e) {}
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  var CATALOG = Array.isArray(window.VAULT_CATALOG) ? window.VAULT_CATALOG : [];
+  var ALLOWED_URLS = Object.create(null);
+  for (var ci = 0; ci < CATALOG.length; ci++) {
+    ALLOWED_URLS[CATALOG[ci].url] = true;
+    try { ALLOWED_URLS[decodeURI(CATALOG[ci].url)] = CATALOG[ci].url; } catch (e) {}
+  }
+
+  var STOP_WORDS = {
+    the:1, and:1, for:1, with:1, that:1, this:1, from:1, have:1, what:1, when:1,
+    where:1, how:1, can:1, could:1, would:1, should:1, about:1, into:1, your:1,
+    you:1, are:1, there:1, here:1, need:1, want:1, help:1, find:1, tell:1, does:1,
+    sally:1, vault:1, guide:1, guides:1, please:1, some:1, any:1, all:1, like:1, just:1
+  };
+
+  function findVaultMatches(query) {
+    var q = String(query || '').toLowerCase();
+    var rawWords = q.replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/);
+    var words = [];
+    for (var i = 0; i < rawWords.length; i++) {
+      var w = rawWords[i];
+      if (w.length >= 2 && !STOP_WORDS[w]) { words.push(w); }
+    }
+    if (!words.length) { return []; }
+    var scored = [];
+    for (var j = 0; j < CATALOG.length; j++) {
+      var item = CATALOG[j];
+      var hayTitle = item.title.toLowerCase();
+      var hayDesc = item.desc.toLowerCase();
+      var hayTags = (item.tags || '').toLowerCase();
+      var score = 0;
+      for (var k = 0; k < words.length; k++) {
+        var w = words[k];
+        var stem = w.length > 4 && w.slice(-1) === 's' ? w.slice(0, -1) : w;
+        if (hayTitle.indexOf(w) !== -1 || hayTitle.indexOf(stem) !== -1) { score += 5; }
+        if (hayTags.indexOf(w) !== -1 || hayTags.indexOf(stem) !== -1) { score += 4; }
+        if (hayDesc.indexOf(w) !== -1 || hayDesc.indexOf(stem) !== -1) { score += 2; }
+      }
+      if (score >= 4) {
+        scored.push({ item: item, score: score });
+      }
+    }
+    scored.sort(function (a, b) { return b.score - a.score; });
+    var out = [];
+    for (var m = 0; m < scored.length && out.length < 6; m++) {
+      out.push(scored[m].item);
+    }
+    return out;
+  }
+
+  // ---------- Offline Encyclopedia (Kiwix) live lookup ----------
+  // Everything goes through Caddy at /api/wiki/* -> 127.0.0.1:8091 (local only, never the internet).
+  var WIKI_TIMEOUT_MS = 2000;
+  var WIKI_MAX_CONTEXT = 1800;
+  var wikiBooks = null; // { all: [...], wikipedia: id|null, mdwiki: id|null }
+
+  var WIKI_STOP = {
+    a:1, an:1, the:1, and:1, or:1, but:1, of:1, to:1, in:1, on:1, at:1, by:1, for:1, with:1,
+    from:1, into:1, about:1, is:1, are:1, was:1, were:1, be:1, been:1, am:1, it:1, its:1,
+    this:1, that:1, these:1, those:1, there:1, here:1, what:1, when:1, where:1, how:1, why:1,
+    who:1, which:1, can:1, could:1, would:1, should:1, will:1, shall:1, may:1, might:1,
+    do:1, does:1, did:1, have:1, has:1, had:1, you:1, your:1, yours:1, me:1, my:1, i:1,
+    we:1, our:1, us:1, they:1, them:1, their:1, he:1, she:1, his:1, her:1, tell:1, explain:1,
+    please:1, sally:1, know:1, give:1, show:1, say:1, many:1, much:1, some:1, any:1, all:1,
+    like:1, just:1, need:1, want:1, help:1, find:1, get:1, make:1, use:1, using:1, if:1,
+    so:1, than:1, then:1, also:1, very:1, really:1, up:1, out:1, off:1, over:1, under:1,
+    between:1, during:1, without:1, within:1, guide:1, guides:1, vault:1, offline:1,
+    encyclopedia:1, question:1, mean:1, means:1, thing:1, things:1, way:1, ways:1
+  };
+  var WIKI_GREETING_RE = /^\s*(?:hi|hello|hey|hiya|yo|howdy|greetings|good\s+(?:morning|afternoon|evening|day|night)|thanks|thank\s+you|thx|ty|ok|okay|k|cool|great|nice|yes|no|yeah|yep|nope|sure|bye|goodbye|see\s+you|how\s+are\s+you|who\s+are\s+you|what(?:'s|\s+is)\s+your\s+name|test|testing)(?:\s+(?:there|sally|again|so\s+much|a\s+lot))*[\s!.,?]*$/i;
+  var WIKI_MEDICAL_RE = /\b(?:medic\w*|symptom\w*|disease\w*|illness|sick|infection\w*|infected|virus|viral|bacteri\w*|wound\w*|bleed\w*|fracture\w*|broken\s+(?:bone|arm|leg)|burn|burns|fever|pain|dose|dosage|drug\w*|medication\w*|antibiotic\w*|poison\w*|venom\w*|bite|bitten|sting|stung|allerg\w*|asthma|diabet\w*|seizure\w*|stroke|heart\s+attack|cpr|choking|hypotherm\w*|heatstroke|heat\s+exhaustion|frostbite|dehydr\w*|diarrh\w*|vomit\w*|nausea|rash|injur\w*|treat|treatment|diagnos\w*|patient|pregnan\w*|childbirth|surgery|surgical|sutur\w*|splint\w*|tourniquet|shock|pneumonia|malaria|cholera|rabies|tetanus|dysentery|parasite\w*|blood|bone|bones|muscle\w*|organ|liver|kidney\w*|lung\w*|brain|skin|dental|toothache|first\s+aid)\b/i;
+
+  function wikiKeywords(text) {
+    var raw = String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/);
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var w = raw[i];
+      if (w.length >= 2 && !WIKI_STOP[w] && out.indexOf(w) === -1) { out.push(w); }
+    }
+    return out;
+  }
+
+  var BOOK_NOUN_FOR_JOKE_RE = /\b(?:books?|novels?|read|reading|stor(?:y|ies)\s+to\s+read)\b/i;
+
+  function shouldSkipWikiLookup(text) {
+    var t = String(text || '').trim();
+    if (t.length < 3) { return true; }
+    if (WIKI_GREETING_RE.test(t)) { return true; }
+    if (JOKE_MENTION_RE.test(t) && !BOOK_NOUN_FOR_JOKE_RE.test(t)) { return true; }
+    if (EXPORT_CHAT_RE.test(t) || SHOW_NOTES_RE.test(t) || CLEAR_NOTES_RE.test(t) || SAVE_CHAT_RE.test(t)) { return true; }
+    if (!wikiKeywords(t).length) { return true; }
+    return false;
+  }
+
+  function wikiStem(w) {
+    if (w.length > 4 && /ies$/.test(w)) { return w.slice(0, -3) + 'y'; }
+    if (w.length > 4 && /(ses|xes|ches|shes)$/.test(w)) { return w.slice(0, -2); }
+    if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) { return w.slice(0, -1); }
+    return w;
+  }
+
+  function fetchWikiText(url, signal) {
+    return fetch(url, { signal: signal, cache: 'no-store' }).then(function (res) {
+      if (!res.ok) { throw new Error('HTTP ' + res.status); }
+      return res.text();
+    });
+  }
+
+  function getWikiBooks(signal) {
+    if (wikiBooks) { return Promise.resolve(wikiBooks); }
+    return fetchWikiText('/api/wiki/catalog/v2/entries?count=30', signal).then(function (xml) {
+      var ids = [];
+      var re = /\/content\/([A-Za-z0-9._~-]+)/g;
+      var m;
+      while ((m = re.exec(xml))) {
+        if (ids.indexOf(m[1]) === -1) { ids.push(m[1]); }
+      }
+      function pick(prefix) {
+        var hits = ids.filter(function (id) { return id.toLowerCase().indexOf(prefix) === 0; });
+        hits.sort(function (a, b) { return b.localeCompare(a); }); // newest date suffix first
+        return hits.length ? hits[0] : null;
+      }
+      wikiBooks = { all: ids, wikipedia: pick('wikipedia_en'), mdwiki: pick('mdwiki') };
+      return wikiBooks;
+    });
+  }
+
+  function encodeWikiPath(path) {
+    return String(path).split('/').map(function (seg) {
+      try { return encodeURIComponent(decodeURIComponent(seg)); } catch (e) { return encodeURIComponent(seg); }
+    }).join('/');
+  }
+
+  function isSafeWikiContentPath(path) {
+    if (!path || path.length > 300) { return false; }
+    if (path.indexOf('/content/') !== 0) { return false; }
+    if (path.indexOf('..') !== -1 || path.indexOf('\\') !== -1 || path.indexOf('//') !== -1) { return false; }
+    if (/[\x00-\x1f\x7f]/.test(path)) { return false; }
+    if (!/^\/content\/[^\/?#]+\/[^\/?#]/.test(path)) { return false; }
+    return true;
+  }
+
+  function cleanWikiHref(href) {
+    var h = String(href || '').trim();
+    h = h.split('#')[0].split('?')[0];
+    var dec = h;
+    try { dec = decodeURIComponent(h); } catch (e) {}
+    if (dec.indexOf('..') !== -1 || dec.indexOf('\\') !== -1 || dec.indexOf('//') !== -1 || /[\x00-\x1f\x7f]/.test(dec)) { return null; }
+    if (!isSafeWikiContentPath(h)) { return null; }
+    return h;
+  }
+
+  function wikiBookOf(path) {
+    var m = String(path).match(/^\/content\/([^\/]+)\//);
+    return m ? m[1] : '';
+  }
+
+  function normTitle(t) {
+    var s = String(t || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    try { s = decodeURIComponent(s); } catch (e) {}
+    return s;
+  }
+
+  function titleFromPath(path) {
+    var parts = String(path).split('/');
+    return normTitle(parts.slice(3).join('/'));
+  }
+
+  function suggestWiki(book, term, signal) {
+    if (!book || !term) { return Promise.resolve([]); }
+    return fetchWikiText('/api/wiki/suggest?content=' + encodeURIComponent(book) + '&term=' + encodeURIComponent(term) + '&count=5', signal)
+      .then(function (txt) {
+        var arr = JSON.parse(txt);
+        var out = [];
+        if (!Array.isArray(arr)) { return out; }
+        for (var i = 0; i < arr.length; i++) {
+          var it = arr[i] || {};
+          if (it.kind && it.kind !== 'path') { continue; }
+          if (!it.path) { continue; }
+          var p = cleanWikiHref('/content/' + book + '/' + String(it.path).replace(/^\/+/, ''));
+          if (!p) { continue; }
+          out.push({ path: p, title: normTitle(it.value || titleFromPath(p)), source: 'suggest', rank: i });
+        }
+        return out;
+      }).catch(function () { return []; });
+  }
+
+  function searchWiki(pattern, signal) {
+    if (!pattern) { return Promise.resolve([]); }
+    return fetchWikiText('/api/wiki/search?pattern=' + encodeURIComponent(pattern) + '&pageLength=6', signal)
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var links = doc.querySelectorAll('a[href^="/content/"]');
+        var out = [];
+        var seen = Object.create(null);
+        for (var i = 0; i < links.length; i++) {
+          var p = cleanWikiHref(links[i].getAttribute('href'));
+          if (!p || seen[p]) { continue; }
+          var title = normTitle(links[i].textContent);
+          if (!title) { title = titleFromPath(p); }
+          seen[p] = true;
+          out.push({ path: p, title: title, source: 'search', rank: out.length });
+        }
+        return out;
+      }).catch(function () { return []; });
+  }
+
+  // Score how well an article title matches the question's subject.
+  function scoreWikiCandidate(c, kws, subjects, medical, books) {
+    var t = c.title.toLowerCase();
+    var tStem = t.split(' ').map(wikiStem).join(' ');
+    var score = 0;
+    var exact = false;
+    for (var s = 0; s < subjects.length; s++) {
+      if (t === subjects[s] || tStem === subjects[s].split(' ').map(wikiStem).join(' ')) { exact = true; }
+    }
+    if (!exact) {
+      for (var k = 0; k < kws.length; k++) {
+        if (t === kws[k] || tStem === wikiStem(kws[k])) { exact = true; }
+      }
+    }
+    if (exact) {
+      score += 100;
+      // Among exact single-word title matches, prefer the one for the most specific (longest) keyword:
+      // "Giraffe" over "Toe" for "how many toes does a giraffe have?".
+      var longest = kws.slice().sort(function (a, b) { return b.length - a.length; })[0] || '';
+      if (kws.length > 1 && (t === longest || tStem === wikiStem(longest))) { score += 25; }
+      if (medical && books && books.mdwiki && wikiBookOf(c.path) === books.mdwiki) { score += 12; }
+    }
+    var hits = 0;
+    for (var j = 0; j < kws.length; j++) {
+      var w = kws[j];
+      var st = wikiStem(w);
+      var esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp('(^|[^a-z0-9])' + esc).test(t) || (st.length >= 3 && tStem.indexOf(st) !== -1)) {
+        hits++;
+        score += 10;
+      }
+    }
+    if (hits === kws.length && kws.length > 1) { score += 10; }
+    if (/\(disambiguation\)/i.test(t)) { score -= 60; }
+    if (/^(?:lists?|index|outline|glossary|timeline)\s+of\b/i.test(t)) { score -= 30; }
+    // Prefer concise main-article titles; penalize ALL-CAPS duplicates (e.g. "GIRAFFE")
+    score -= Math.min(12, Math.max(0, c.title.length - 12) / 3);
+    if (c.title.length > 3 && c.title === c.title.toUpperCase() && /[A-Z]/.test(c.title)) { score -= 8; }
+    score -= c.rank * 1.5;
+    c.exact = exact;
+    c.hits = hits;
+    c.score = score;
+    return score;
+  }
+
+  function extractArticleParagraphs(html, kws, budget) {
+    var doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    var kill = doc.querySelectorAll('script, style, nav, table, .infobox, .navbox, .reflist, .mw-editsection, sup, .mw-references-wrap, .references, .noprint, .hatnote, .shortdescription, .toc, #toc, .metadata, .ambox, .sistersitebox, figure');
+    for (var i = 0; i < kill.length; i++) {
+      if (kill[i].parentNode) { kill[i].parentNode.removeChild(kill[i]); }
+    }
+    var h1 = doc.querySelector('h1');
+    var title = h1 ? normTitle(h1.textContent) : (doc.title ? normTitle(doc.title) : '');
+    var root = doc.querySelector('#mw-content-text') || doc.querySelector('.mw-parser-output') || doc.querySelector('article') || doc.body || doc.documentElement;
+    var nodes = root ? root.querySelectorAll('p, li, dd') : [];
+    var paras = [];
+    for (var n = 0; n < nodes.length; n++) {
+      var el = nodes[n];
+      if (el.tagName === 'P' && el.parentNode && String(el.parentNode.tagName).toUpperCase() === 'LI') { continue; }
+      var txt = String(el.textContent || '').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim();
+      if (txt.length < (el.tagName === 'P' ? 40 : 60)) { continue; }
+      if (paras.indexOf(txt) !== -1) { continue; }
+      paras.push(txt);
+    }
+    if (!paras.length) { return { title: title, text: '' }; }
+
+    function clip(s, max) {
+      if (s.length <= max) { return s; }
+      var cut = s.slice(0, max);
+      var dot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
+      if (dot > max * 0.5) { return cut.slice(0, dot + 1); }
+      var sp = cut.lastIndexOf(' ');
+      return (sp > 0 ? cut.slice(0, sp) : cut) + '\u2026';
+    }
+
+    // Lead: opening paragraph(s), up to ~600 chars
+    var leadBudget = Math.min(600, budget);
+    var lead = [];
+    var used = {};
+    var leadLen = 0;
+    for (var p = 0; p < paras.length && leadLen < leadBudget; p++) {
+      var piece = clip(paras[p], Math.max(120, leadBudget - leadLen + 40));
+      lead.push(piece);
+      used[p] = true;
+      leadLen += piece.length + 1;
+      if (lead.length >= 3) { break; }
+    }
+
+    // Keyword-overlap paragraphs (e.g. "toes", "hoof", "feet"), weighted toward rarer question words
+    var stems = kws.map(wikiStem);
+    var df = stems.map(function (st) {
+      var c = 0;
+      for (var d = 0; d < paras.length; d++) { if (st.length >= 3 && paras[d].toLowerCase().indexOf(st) !== -1) { c++; } }
+      return c;
+    });
+    var scored = [];
+    for (var q = 0; q < paras.length; q++) {
+      if (used[q]) { continue; }
+      var low = paras[q].toLowerCase();
+      var sc = 0;
+      for (var w = 0; w < kws.length; w++) {
+        var st = stems[w];
+        if (low.indexOf(kws[w]) !== -1 || (st.length >= 3 && low.indexOf(st) !== -1)) {
+          sc += 1 + (1 - df[w] / paras.length) * 3;
+        }
+      }
+      if (sc > 0) { scored.push({ idx: q, score: sc }); }
+    }
+    scored.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
+    var extra = scored.slice(0, 3).map(function (x) { return x.idx; }).sort(function (a, b) { return a - b; });
+
+    var remaining = budget - leadLen;
+    var extraParts = [];
+    for (var e = 0; e < extra.length && remaining > 80; e++) {
+      var per = Math.max(120, Math.floor(remaining / (extra.length - e)));
+      var piece2 = clip(paras[extra[e]], Math.min(per, remaining));
+      extraParts.push(piece2);
+      remaining -= piece2.length + 1;
+    }
+    var text = lead.join(' ');
+    if (extraParts.length) { text += '\n' + extraParts.join('\n'); }
+    return { title: title, text: text.trim() };
+  }
+
+  function pickWikiCandidates(suggestLists, searchHits, kws, books, medical) {
+    var subjects = [];
+    var byLen = kws.slice().sort(function (a, b) { return b.length - a.length; });
+    if (kws.length) { subjects.push(kws.join(' ')); }
+    if (byLen.length > 1) {
+      subjects.push(byLen.slice(0, 2).join(' '));
+      byLen.slice(0, 2).forEach(function (w) { subjects.push(w); });
+    }
+    var pool = [];
+    var seen = Object.create(null);
+    suggestLists.concat([searchHits]).forEach(function (list) {
+      list.forEach(function (c) {
+        if (seen[c.path]) {
+          if (c.source === 'suggest') { seen[c.path].source = 'suggest'; }
+          return;
+        }
+        var copy = { path: c.path, title: c.title, source: c.source, rank: c.rank };
+        seen[c.path] = copy;
+        pool.push(copy);
+      });
+    });
+    pool.forEach(function (c) { scoreWikiCandidate(c, kws, subjects, medical, books); });
+    pool.sort(function (a, b) { return b.score - a.score; });
+    var relevant = pool.filter(function (c) { return c.hits > 0 || c.exact; });
+    if (!relevant.length) { return []; }
+
+    var mainBooks = [books && books.wikipedia, books && books.mdwiki].filter(Boolean);
+    var primary = null;
+    // Prefer an exact-title main article (Wikipedia/MDWiki), then any relevant main-book article
+    for (var i = 0; i < relevant.length && !primary; i++) {
+      if (relevant[i].exact && mainBooks.indexOf(wikiBookOf(relevant[i].path)) !== -1) { primary = relevant[i]; }
+    }
+    if (!primary) {
+      for (var j = 0; j < relevant.length && !primary; j++) {
+        if (mainBooks.indexOf(wikiBookOf(relevant[j].path)) !== -1) { primary = relevant[j]; }
+      }
+    }
+    if (!primary) { primary = relevant[0]; }
+    var picks = [primary];
+    for (var k = 0; k < relevant.length && picks.length < 2; k++) {
+      var c = relevant[k];
+      if (c === primary) { continue; }
+      if (c.title.toLowerCase() === primary.title.toLowerCase()) { continue; }
+      // second article should add something: strong match or a different book
+      if (primary.exact && c.exact && c.hits < kws.length && kws.length > 1) { continue; }
+      if (c.exact || c.hits >= Math.min(2, kws.length) || wikiBookOf(c.path) !== wikiBookOf(primary.path)) { picks.push(c); }
+    }
+    return picks;
+  }
+
+  function fetchWikiContext(userText, parentSignal) {
+    if (shouldSkipWikiLookup(userText)) { return Promise.resolve(null); }
+    if (typeof DOMParser === 'undefined' || typeof fetch === 'undefined') { return Promise.resolve(null); }
+    var kws = wikiKeywords(userText);
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, WIKI_TIMEOUT_MS);
+    var onParentAbort = function () { try { ctrl.abort(); } catch (e) {} };
+    if (parentSignal) {
+      if (parentSignal.aborted) { onParentAbort(); }
+      else if (parentSignal.addEventListener) { parentSignal.addEventListener('abort', onParentAbort); }
+    }
+    var signal = ctrl.signal;
+    var medical = WIKI_MEDICAL_RE.test(userText);
+
+    var work = getWikiBooks(signal).catch(function () { return { all: [], wikipedia: null, mdwiki: null }; })
+      .then(function (books) {
+        var byLen = kws.slice().sort(function (a, b) { return b.length - a.length; });
+        var terms;
+        if (kws.length === 1) {
+          terms = [kws[0]];
+        } else {
+          terms = [];
+          if (kws.join(' ').length <= 60) { terms.push(kws.join(' ')); }
+          byLen.slice(0, 2).forEach(function (w) { if (terms.indexOf(w) === -1) { terms.push(w); } });
+          terms = terms.slice(0, 3);
+        }
+
+        var jobs = [];
+        var suggestBooks = [];
+        if (books.wikipedia) { suggestBooks.push(books.wikipedia); }
+        if (medical && books.mdwiki) { suggestBooks.push(books.mdwiki); }
+        suggestBooks.forEach(function (b) {
+          terms.forEach(function (t) { jobs.push(suggestWiki(b, t, signal)); });
+        });
+        var searchJob = searchWiki(kws.join(' '), signal);
+        return Promise.all([Promise.all(jobs), searchJob]).then(function (res) {
+          var picks = pickWikiCandidates(res[0], res[1], kws, books, medical);
+          if (!picks.length) { return null; }
+          return Promise.all(picks.map(function (c) {
+            return fetchWikiText('/api/wiki' + encodeWikiPath(c.path), signal)
+              .then(function (html) { return { cand: c, html: html }; })
+              .catch(function () { return null; });
+          })).then(function (arts) {
+            arts = arts.filter(Boolean);
+            if (!arts.length) { return null; }
+            var blocks = [];
+            var excerpts = [];
+            var budget = WIKI_MAX_CONTEXT - 40;
+            for (var a = 0; a < arts.length; a++) {
+              var share = a === 0 ? (arts.length > 1 ? Math.floor(budget * 0.62) : budget) : budget;
+              var ex = extractArticleParagraphs(arts[a].html, kws, share);
+              if (!ex.text) { continue; }
+              var title = ex.title || arts[a].cand.title;
+              var link = '/encyclopedia/?path=' + encodeURIComponent(arts[a].cand.path);
+              var block = '[' + title.replace(/[\[\]]/g, '') + '](' + link + ')\n' + ex.text;
+              blocks.push(block);
+              excerpts.push({ title: title, link: link, text: ex.text });
+              budget -= block.length;
+              if (budget < 200) { break; }
+            }
+            if (!blocks.length) { return null; }
+            return {
+              text: 'Offline Encyclopedia excerpts fetched for this question (trust these facts over memory; if the exact number or detail asked is not in these excerpts and you are not certain, say the excerpt does not specify it rather than guessing, and link to the exact source below):\n' + blocks.join('\n\n'),
+              sources: arts.map(function (x) { return x.cand.path; }),
+              excerpts: excerpts
+            };
+          });
+        });
+      });
+
+    // Hard deadline: even if a request ignores abort, never wait past the budget.
+    var deadlineTimer = null;
+    var deadline = new Promise(function (resolve) {
+      deadlineTimer = setTimeout(function () { resolve(null); }, WIKI_TIMEOUT_MS + 150);
+      if (signal.addEventListener) {
+        signal.addEventListener('abort', function () { setTimeout(function () { resolve(null); }, 0); });
+      }
+    });
+
+    return Promise.race([work.catch(function () { return null; }), deadline]).then(function (r) {
+      clearTimeout(timer);
+      clearTimeout(deadlineTimer);
+      if (parentSignal && parentSignal.removeEventListener) { parentSignal.removeEventListener('abort', onParentAbort); }
+      return r || null;
+    }, function () {
+      clearTimeout(timer);
+      clearTimeout(deadlineTimer);
+      return null;
+    });
+  }
+  // ---------- end Offline Encyclopedia lookup ----------
+
+  // ---------- Vault Guide lookup (two-stage offline index in /assistant/guide-index/) ----------
+  // Stage 1: manifest.json (small keyword lists per guide page/section) is fetched once per session.
+  // Stage 2: only the 1-2 per-guide files g/<id>.json for the best hits are fetched, to quote page text.
+  // Served by local Caddy straight from the flash drive; never touches the internet.
+  var GUIDE_INDEX_BASE = '/assistant/guide-index/';
+  var GUIDE_TIMEOUT_MS = 2000;
+  var GUIDE_MANIFEST_TIMEOUT_MS = 2500;
+  var guideManifestPromise = null;   // Promise<index|null>
+  var guideManifestMissing = false;  // index not installed: stop retrying this session
+  var guideFileCache = Object.create(null); // guideId -> Promise<object|null>
+
+  var GUIDE_EXTRA_STOP = {
+    num:1, many:1, much:1, long:1, often:1, good:1, best:1, someone:1, something:1, anyone:1,
+    person:1, people:1, really:1, know:1, explain:1, happen:1, happens:1, work:1, works:1,
+    having:1, hav:1, okay:1, safe:1, safely:1, right:1, wrong:1, maybe:1, still:1, able:1, etc:1
+  };
+
+  // Question words that describe what is asked rather than the subject itself.
+  var GUIDE_GENERIC = {
+    symptom:1, sign:1, treat:1, treatment:1, cause:1, identifi:1, identify:1, identification:1,
+    prevent:1, prevention:1, step:1, tips:1, tip:1, info:1, information:1, basic:1, basics:1
+  };
+
+  function guideStem(w) {
+    w = wikiStem(w);
+    if (w.length > 5 && /ing$/.test(w)) { w = w.slice(0, -3); }
+    else if (w.length > 4 && /ed$/.test(w) && !/eed$/.test(w)) { w = w.slice(0, -2); }
+    if (w.length > 3 && /([^s])\1$/.test(w)) { w = w.slice(0, -1); } // stopping -> stopp -> stop
+    return w;
+  }
+
+  function guideQueryTerms(text) {
+    var raw = String(text || '').toLowerCase().replace(/\u2019/g, "'").replace(/[^a-z0-9'\-]+/g, ' ').trim().split(/\s+/);
+    var out = [];
+    var seen = Object.create(null);
+    function add(w) {
+      w = w.replace(/^['\-]+|['\-]+$/g, '');
+      if (w.length < 3 && !/^\d{2,}$/.test(w)) { return; }
+      if (WIKI_STOP[w] || GUIDE_EXTRA_STOP[w] || /^\d+$/.test(w) && w.length < 2) { return; }
+      var st = guideStem(w);
+      var generic = !!GUIDE_GENERIC[st] || !!GUIDE_GENERIC[w];
+      if (st.length < 3 || seen[st]) { return; }
+      seen[st] = true;
+      out.push({ word: w, stem: st, generic: generic });
+    }
+    for (var i = 0; i < raw.length; i++) {
+      add(raw[i]);
+      if (raw[i].indexOf('-') !== -1) {
+        var parts = raw[i].split('-');
+        for (var p = 0; p < parts.length; p++) { add(parts[p]); }
+      }
+    }
+    // Everyday wording -> guide wording (only when the phrase clearly means the guide topic).
+    var q = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+    var expansions = [];
+    if (/ (?:to|pressure|bath|home) can /.test(q) || / canning | canned /.test(q)) { expansions.push('canning', 'canner'); }
+    if (/ panic| anxiety attack /.test(q)) { expansions.push('breathing', 'grounding'); }
+    if (/ tooth ?ache | toothache /.test(q)) { expansions.push('tooth', 'teeth', 'dental'); }
+    for (var x = 0; x < expansions.length; x++) {
+      var exStem = guideStem(expansions[x]);
+      if (!seen[exStem]) { seen[exStem] = true; out.push({ word: expansions[x], stem: exStem, expansion: true }); }
+    }
+    return out.slice(0, 10);
+  }
+
+  function guideTokens(s) {
+    var raw = String(s || '').toLowerCase().replace(/\u2019/g, "'").split(/[^a-z0-9'\-]+/);
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var w = raw[i].replace(/^['\-]+|['\-]+$/g, '');
+      if (!w) { continue; }
+      out.push(w);
+      if (w.indexOf('-') !== -1) {
+        var parts = w.split('-');
+        for (var p = 0; p < parts.length; p++) { if (parts[p]) { out.push(parts[p]); } }
+      }
+    }
+    return out;
+  }
+
+  function buildGuideIndex(manifest) {
+    if (!manifest || !Array.isArray(manifest.guides) || !Array.isArray(manifest.entries)) { return null; }
+    var guides = manifest.guides;
+    var entries = manifest.entries;
+    var n = entries.length;
+    var kwSets = new Array(n);
+    var headSets = new Array(n);
+    var df = Object.create(null);
+    var titleSets = guides.map(function (g) {
+      var set = Object.create(null);
+      guideTokens(g && g.title).forEach(function (t) { set[guideStem(t)] = 1; });
+      return set;
+    });
+    for (var i = 0; i < n; i++) {
+      var e = entries[i] || [];
+      var ks = Object.create(null);
+      var kws = String(e[3] || '').split(' ');
+      for (var k = 0; k < kws.length; k++) { if (kws[k]) { ks[guideStem(kws[k])] = 1; } }
+      var hs = Object.create(null);
+      guideTokens(e[2]).forEach(function (t) { hs[guideStem(t)] = 1; });
+      kwSets[i] = ks;
+      headSets[i] = hs;
+      var union = Object.create(null);
+      var key;
+      for (key in ks) { union[key] = 1; }
+      for (key in hs) { union[key] = 1; }
+      var gid = e[0];
+      if (titleSets[gid]) { for (key in titleSets[gid]) { union[key] = 1; } }
+      for (key in union) { df[key] = (df[key] || 0) + 1; }
+    }
+    // v2 manifests add `terms`: stemmed word -> base36 delta-encoded entry indexes (every word on the page).
+    var terms = (manifest.terms && typeof manifest.terms === 'object') ? manifest.terms : null;
+    return { guides: guides, entries: entries, kwSets: kwSets, headSets: headSets, titleSets: titleSets, df: df, n: n,
+             terms: terms, postings: Object.create(null) };
+  }
+
+  function guidePostings(idx, stem) {
+    if (!idx.terms) { return null; }
+    if (idx.postings[stem]) { return idx.postings[stem]; }
+    var set = Object.create(null);
+    var enc = Object.prototype.hasOwnProperty.call(idx.terms, stem) ? idx.terms[stem] : '';
+    if (enc) {
+      var parts = String(enc).split(',');
+      var cur = 0;
+      for (var i = 0; i < parts.length; i++) {
+        cur += parseInt(parts[i], 36);
+        set[cur] = 1;
+      }
+    }
+    idx.postings[stem] = set;
+    return set;
+  }
+
+  function fetchGuideJson(url, timeoutMs, parentSignal) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, timeoutMs);
+    var onAbort = function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } };
+    if (parentSignal && parentSignal.addEventListener) {
+      if (parentSignal.aborted) { onAbort(); } else { parentSignal.addEventListener('abort', onAbort); }
+    }
+    var opts = { cache: 'default' };
+    if (ctrl) { opts.signal = ctrl.signal; }
+    return fetch(url, opts).then(function (res) {
+      if (res.status === 404) { var err = new Error('missing'); err.missing = true; throw err; }
+      if (!res.ok) { throw new Error('HTTP ' + res.status); }
+      return res.json();
+    }).then(function (j) {
+      clearTimeout(timer);
+      return j;
+    }, function (e) {
+      clearTimeout(timer);
+      throw e;
+    });
+  }
+
+  function loadGuideManifest(parentSignal) {
+    if (guideManifestMissing) { return Promise.resolve(null); }
+    if (guideManifestPromise) { return guideManifestPromise; }
+    guideManifestPromise = fetchGuideJson(GUIDE_INDEX_BASE + 'manifest.json', GUIDE_MANIFEST_TIMEOUT_MS, parentSignal)
+      .then(function (m) { return buildGuideIndex(m); })
+      .catch(function (e) {
+        guideManifestPromise = null; // allow retry later (e.g. after Stop)
+        if (e && e.missing) { guideManifestMissing = true; }
+        return null;
+      });
+    return guideManifestPromise;
+  }
+
+  function loadGuideFile(gid, parentSignal) {
+    if (guideFileCache[gid]) { return guideFileCache[gid]; }
+    var p = fetchGuideJson(GUIDE_INDEX_BASE + 'g/' + encodeURIComponent(String(gid)) + '.json', GUIDE_TIMEOUT_MS, parentSignal)
+      .catch(function () { guideFileCache[gid] = null; return null; });
+    guideFileCache[gid] = p;
+    return p;
+  }
+
+  // Score every manifest entry for the question. Returns sorted hits (best first).
+  function scoreGuideEntries(idx, terms) {
+    var nT = terms.length;
+    if (!nT || !idx.n) { return []; }
+    var idf = terms.map(function (t) {
+      var d = idx.df[t.stem] || 0;
+      var p = guidePostings(idx, t.stem);
+      if (p) { d = Object.keys(p).length; }
+      return Math.log(1 + idx.n / (1 + d));
+    });
+    var totalIdf = 0;
+    var nCore = 0;
+    for (var ti = 0; ti < nT; ti++) { if (!terms[ti].expansion) { totalIdf += idf[ti]; nCore++; } }
+    if (!nCore) { totalIdf = idf.reduce(function (a, b) { return a + b; }, 0); nCore = nT; }
+    totalIdf = totalIdf || 1;
+    var post = terms.map(function (t) { return guidePostings(idx, t.stem); });
+    // Candidate entries: union of postings for the query terms (falls back to scanning all entries for v1 manifests).
+    var candidates;
+    if (idx.terms) {
+      var candSet = Object.create(null);
+      candidates = [];
+      for (var pt = 0; pt < post.length; pt++) {
+        if (!post[pt]) { continue; }
+        for (var ck in post[pt]) {
+          if (!candSet[ck]) { candSet[ck] = 1; candidates.push(Number(ck)); }
+        }
+      }
+    } else {
+      candidates = [];
+      for (var ci2 = 0; ci2 < idx.n; ci2++) { candidates.push(ci2); }
+    }
+    var hits = [];
+    for (var cix = 0; cix < candidates.length; cix++) {
+      var i = candidates[cix];
+      var e = idx.entries[i];
+      var gid = e[0];
+      var ks = idx.kwSets[i], hs = idx.headSets[i], ts = idx.titleSets[gid] || {};
+      var score = 0, matched = 0, matchedIdf = 0, strong = 0, titleOnly = 0, coreMatched = 0;
+      for (var t = 0; t < nT; t++) {
+        var st = terms[t].stem;
+        var inPage = post[t] ? !!post[t][i] : !!ks[st];
+        var inTop = !!ks[st];
+        var inKw = inPage || inTop, inHead = !!hs[st], inTitle = !!ts[st];
+        if (!(inKw || inHead || inTitle)) { continue; }
+        matched++;
+        if (!terms[t].expansion) { matchedIdf += idf[t]; coreMatched = (coreMatched || 0) + 1; }
+        // A word that is one of the page's distinctive keywords (central to the page) counts more
+        // than a passing mention somewhere on the page.
+        var s = idf[t] * (inTop || inHead ? 1.0 : 0.45);
+        if (inHead) { s += idf[t] * 0.6; }
+        if (inTitle) { s += idf[t] * 0.35; }
+        if (inKw || inHead) { strong++; } else { titleOnly++; }
+        score += s;
+      }
+      if (!matched) { continue; }
+      // Page content must carry the match: a title-only match is not enough by itself.
+      if (!strong) { continue; }
+      // A distinctive query word in the section heading (e.g. "Stop the Bleed") counts extra.
+      var headDistinct = 0;
+      for (var hd = 0; hd < nT; hd++) {
+        if (hs[terms[hd].stem] && idf[hd] >= 3.0) { headDistinct++; }
+      }
+      if (headDistinct) { score += 2.0 * headDistinct; }
+      // Interactive cards are short, curated quick references: small boost when they match.
+      if (idx.guides[gid] && idx.guides[gid].isPdf === false) { score *= 1.15; }
+      if (matched >= 2) { score *= 1 + 0.3 * (matched - 1); }
+      // Single distinctive subject word may carry a match only if every other core word is generic
+      // ("symptoms of cholera") — not for "capital of France".
+      var rareCore = false;
+      var subjectTerms = 0, genericUnmatched = true;
+      for (var rc = 0; rc < nT; rc++) {
+        if (terms[rc].expansion) { continue; }
+        if (!terms[rc].generic) { subjectTerms++; }
+        var rst = terms[rc].stem;
+        var rcHit = !!(ks[rst] || hs[rst]);
+        if (!terms[rc].generic && rcHit && idf[rc] >= 4.0) { rareCore = true; }
+        if (!rcHit && !terms[rc].generic) { genericUnmatched = false; }
+      }
+      if (!(rareCore && subjectTerms === 1 && genericUnmatched)) { rareCore = false; }
+      var coverage = matchedIdf / totalIdf;
+      hits.push({ i: i, gid: gid, page: e[1], heading: e[2] || '', score: score, matched: matched,
+                  strong: strong, coverage: coverage, titleOnly: titleOnly, coreMatched: coreMatched, rareCore: rareCore });
+    }
+    hits.sort(function (a, b) { return b.score - a.score; });
+    return hits;
+  }
+
+  // h.rareCore: a distinctive core query word (idf >= 4, i.e. in roughly < 2% of pages) matched in the page.
+  function guideHitPasses(h, nT) {
+    if (!h.coreMatched) { return false; } // expansion words alone are not enough
+    if (nT <= 1) { return h.strong >= 1 && h.score >= 1.2; }
+    if (nT === 2) {
+      if (h.matched >= 2 && h.coverage >= 0.5) { return true; }
+      return h.rareCore && h.coverage >= 0.45;
+    }
+    if ((h.matched >= 2 && h.coverage >= 0.5) || h.matched >= 3) { return true; }
+    return h.rareCore && h.matched >= 2;
+  }
+
+  function pickGuideHits(hits, nT) {
+    var good = hits.filter(function (h) { return guideHitPasses(h, nT); });
+    if (!good.length) { return []; }
+    var cands = good.filter(function (h) { return h.score >= good[0].score * 0.55; }).slice(0, 6);
+    var best = good[0];
+    var picks = [best];
+    // Prefer a second hit from a different guide if it is strong enough; else a second page of the best guide.
+    var second = null;
+    for (var j = 1; j < good.length; j++) {
+      if (good[j].gid !== best.gid && good[j].score >= best.score * 0.6) { second = good[j]; break; }
+    }
+    if (!second) {
+      for (var k = 1; k < good.length; k++) {
+        if (good[k].gid === best.gid && good[k].score >= best.score * 0.7) { second = good[k]; break; }
+      }
+    }
+    if (second) { picks.push(second); }
+    picks.candidates = cands;
+    return picks;
+  }
+
+  function guideExcerpt(pageText, terms, heading, budget) {
+    var text = String(pageText || '').replace(/\s+/g, ' ').trim();
+    if (!text) { return ''; }
+    if (text.length <= budget) { return text; }
+    var low = text.toLowerCase();
+    // candidate window starts: every occurrence of a query stem, snapped back to a word boundary
+    var positions = [];
+    for (var t = 0; t < terms.length; t++) {
+      var st = terms[t].stem;
+      var from = 0, pos, guard = 0;
+      while ((pos = low.indexOf(st, from)) !== -1 && guard++ < 60) {
+        var startOk = pos === 0 || !/[a-z0-9]/.test(low.charAt(pos - 1));
+        if (startOk) { positions.push(pos); }
+        from = pos + st.length;
+      }
+    }
+    var bestStart = 0, bestScore = -1;
+    if (!positions.length) { positions.push(0); }
+    for (var p = 0; p < positions.length; p++) {
+      var s = Math.max(0, positions[p] - Math.floor(budget * 0.25));
+      var win = low.slice(s, s + budget);
+      var sc = 0, distinct = 0;
+      for (var q = 0; q < terms.length; q++) {
+        var c = win.split(terms[q].stem).length - 1;
+        if (c > 0) { distinct++; sc += Math.min(c, 4); }
+      }
+      sc += distinct * 10;
+      if (sc > bestScore) { bestScore = sc; bestStart = s; }
+    }
+    // snap start to a sentence/word boundary
+    if (bestStart > 0) {
+      var back = text.lastIndexOf('. ', positions.length ? bestStart + 40 : 0);
+      if (back !== -1 && back >= bestStart - 60 && back < bestStart + 40) { bestStart = back + 2; }
+      else {
+        var sp = text.indexOf(' ', bestStart);
+        if (sp !== -1 && sp < bestStart + 30) { bestStart = sp + 1; }
+      }
+    }
+    var end = Math.min(text.length, bestStart + budget);
+    if (end < text.length) {
+      var dot = text.lastIndexOf('. ', end);
+      if (dot > bestStart + budget * 0.6) { end = dot + 1; }
+      else {
+        var sp2 = text.lastIndexOf(' ', end);
+        if (sp2 > bestStart + budget * 0.6) { end = sp2; }
+      }
+    }
+    var ex = text.slice(bestStart, end).trim();
+    if (bestStart > 0) { ex = '\u2026 ' + ex; }
+    if (end < text.length) { ex = ex + ' \u2026'; }
+    return ex;
+  }
+
+  function guideHitTitle(guide, hit) {
+    if (guide.isPdf) { return guide.title + ' \u2014 p. ' + hit.page; }
+    return guide.title + (hit.heading ? ' \u2014 ' + hit.heading : '');
+  }
+
+  function guideHitLink(guide, hit) {
+    if (guide.isPdf && /^\d{1,5}$/.test(String(hit.page))) { return guide.url + '#page=' + hit.page; }
+    return guide.url;
+  }
+
+  function rerankGuidePages(found, terms) {
+    var idfLike = {};
+    for (var f = 0; f < found.length; f++) {
+      var low = String(found[f].pageText).toLowerCase();
+      var tfScore = 0;
+      for (var t = 0; t < terms.length; t++) {
+        var st = terms[t].stem;
+        var count = 0, from = 0, pos;
+        while ((pos = low.indexOf(st, from)) !== -1 && count < 30) {
+          if (pos === 0 || !/[a-z0-9]/.test(low.charAt(pos - 1))) { count++; }
+          from = pos + st.length;
+        }
+        if (terms[t].expansion) { count = Math.min(count, 3) * 0.5; }
+        tfScore += Math.log(1 + count);
+      }
+      found[f].rank = found[f].hit.score * (1 + 0.12 * tfScore);
+    }
+    found.sort(function (a, b) { return b.rank - a.rank; });
+    var out = [found[0]];
+    var second = null;
+    for (var j = 1; j < found.length && !second; j++) {
+      if (found[j].hit.gid !== found[0].hit.gid && found[j].rank >= found[0].rank * 0.6) { second = found[j]; }
+    }
+    for (var k = 1; k < found.length && !second; k++) {
+      if (found[k].hit.gid === found[0].hit.gid && found[k].rank >= found[0].rank * 0.7) { second = found[k]; }
+    }
+    if (second) { out.push(second); }
+    return out;
+  }
+
+  function fetchGuideContext(userText, parentSignal) {
+    if (shouldSkipWikiLookup(userText)) { return Promise.resolve(null); }
+    if (typeof fetch === 'undefined') { return Promise.resolve(null); }
+    var terms = guideQueryTerms(userText);
+    if (!terms.length) { return Promise.resolve(null); }
+
+    var work = loadGuideManifest(parentSignal).then(function (idx) {
+      if (!idx) { return null; }
+      var nCoreTerms = terms.filter(function (t) { return !t.expansion; }).length || terms.length;
+      var picks = pickGuideHits(scoreGuideEntries(idx, terms), nCoreTerms);
+      if (!picks.length) { return null; }
+      // Stage 2: read the candidate pages and re-rank them by how often the query words
+      // actually occur there (a page about stroke repeats "stroke"; a passing mention does not).
+      var cands = picks.candidates;
+      return Promise.all(cands.map(function (h) {
+        return loadGuideFile(h.gid, parentSignal).then(function (pages) {
+          if (!pages) { return null; }
+          var guide = idx.guides[h.gid];
+          var pageText = pages[String(h.page)];
+          if (!guide || !pageText) { return null; }
+          return { guide: guide, hit: h, pageText: pageText };
+        });
+      })).then(function (found) {
+        found = found.filter(Boolean);
+        if (!found.length) { return null; }
+        found = rerankGuidePages(found, terms);
+        var excerpts = [];
+        var per = found.length > 1 ? 720 : 900;
+        for (var f = 0; f < found.length; f++) {
+          var g = found[f].guide, h = found[f].hit;
+          var ex = guideExcerpt(found[f].pageText, terms, h.heading, per);
+          if (!ex) { continue; }
+          excerpts.push({
+            title: guideHitTitle(g, h),
+            link: guideHitLink(g, h),
+            sourceType: 'guide',
+            text: ex,
+            isPdf: !!g.isPdf,
+            page: h.page,
+            guideTitle: g.title,
+            heading: h.heading || ''
+          });
+        }
+        return excerpts.length ? { excerpts: excerpts } : null;
+      });
+    });
+
+    var deadline = new Promise(function (resolve) {
+      setTimeout(function () { resolve(null); }, GUIDE_MANIFEST_TIMEOUT_MS + GUIDE_TIMEOUT_MS);
+    });
+    var aborted = new Promise(function (resolve) {
+      if (parentSignal && parentSignal.addEventListener) {
+        parentSignal.addEventListener('abort', function () { resolve(null); });
+      }
+    });
+    return Promise.race([work.catch(function () { return null; }), deadline, aborted]).then(function (r) {
+      return r || null;
+    });
+  }
+  // ---------- end Vault Guide lookup ----------
+
+  // Combine Vault Guide excerpts (first) and Offline Encyclopedia excerpts (second) for the prompt + source box.
+  var COMBINED_MAX_CONTEXT = 2400;
+  var GUIDE_CONTEXT_BUDGET = 1400;
+  var WIKI_CONTEXT_WHEN_GUIDES = 1000;
+
+  function combineContexts(guideCtx, wikiCtx) {
+    var guides = (guideCtx && Array.isArray(guideCtx.excerpts)) ? guideCtx.excerpts.filter(function (e) { return e && e.text; }) : [];
+    var wikis = (wikiCtx && Array.isArray(wikiCtx.excerpts)) ? wikiCtx.excerpts.filter(function (e) { return e && e.text; }) : [];
+    if (!guides.length && !wikis.length) { return { text: '', excerpts: [] }; }
+    var excerpts = [];
+    var parts = [];
+    // Budgets cover excerpt text; leave room for the labels, links and section headers (~250 chars).
+    var guideBudget = (guides.length && wikis.length ? GUIDE_CONTEXT_BUDGET : COMBINED_MAX_CONTEXT) - 100;
+    if (guides.length) {
+      var blocks = [];
+      for (var g = 0; g < guides.length; g++) {
+        var ge = guides[g];
+        var label = String(ge.title || 'Vault guide').replace(/[\[\]]/g, '');
+        var block = '[' + label + '](' + ge.link + ')\n' + ge.text;
+        if (blocks.length && (blocks.join('\n\n').length + block.length) > guideBudget) { break; }
+        blocks.push(block);
+        excerpts.push({ title: ge.title, link: ge.link, text: ge.text, sourceType: 'guide',
+                         isPdf: !!ge.isPdf, page: ge.page, guideTitle: ge.guideTitle, heading: ge.heading || '' });
+      }
+      parts.push('Vault Guide excerpts (your FIRST and most trusted source for this question; prefer these over Offline Encyclopedia excerpts and over memory; cite them with their exact Markdown links, including #page=N):\n' + blocks.join('\n\n'));
+    }
+    if (wikis.length) {
+      var used = parts.join('\n\n').length;
+      var wikiBudget = (guides.length ? Math.min(WIKI_CONTEXT_WHEN_GUIDES, COMBINED_MAX_CONTEXT - used) : COMBINED_MAX_CONTEXT) - 150;
+      var wblocks = [];
+      var wlen = 0;
+      for (var w = 0; w < wikis.length; w++) {
+        var we = wikis[w];
+        var wlabel = String(we.title || 'Encyclopedia').replace(/[\[\]]/g, '');
+        var wblock = '[' + wlabel + '](' + we.link + ')\n' + we.text;
+        if (wlen + wblock.length > wikiBudget) {
+          var room = wikiBudget - wlen - wlabel.length - String(we.link).length - 6;
+          if (room < 250) { break; }
+          var cut = we.text.slice(0, room);
+          var sp = cut.lastIndexOf(' ');
+          if (sp > room * 0.6) { cut = cut.slice(0, sp); }
+          wblock = '[' + wlabel + '](' + we.link + ')\n' + cut.trim() + ' \u2026';
+        }
+        wblocks.push(wblock);
+        wlen += wblock.length + 2;
+        excerpts.push({ title: we.title, link: we.link, text: we.text, sourceType: 'encyclopedia' });
+      }
+      if (wblocks.length) {
+        parts.push((guides.length ? 'Offline Encyclopedia excerpts (secondary source; use after the Vault Guide excerpts above' :
+          'Offline Encyclopedia excerpts fetched for this question (trust these facts over memory') +
+          '; if the exact number or detail asked is not in these excerpts and you are not certain, say the excerpt does not specify it rather than guessing, and link to the exact source below):\n' + wblocks.join('\n\n'));
+      }
+    }
+    return { text: parts.join('\n\n'), excerpts: excerpts };
+  }
+
+  function resolveSafeVaultUrl(rawUrl) {
+    var u = String(rawUrl || '').trim();
+    if (!u || u.charAt(0) !== '/' || u.indexOf('//') === 0) { return null; }
+    // Allow #page=<1-5 digits> only on an allowlisted Vault PDF; every other fragment is rejected.
+    var pageFrag = null;
+    var hashAt = u.indexOf('#');
+    if (hashAt !== -1) {
+      var fm = u.slice(hashAt).match(/^#page=(\d{1,5})$/);
+      if (!fm || Number(fm[1]) < 1) { return null; }
+      pageFrag = fm[1];
+      u = u.slice(0, hashAt);
+      var baseSafe = resolveSafeVaultUrl(u);
+      if (!baseSafe || baseSafe.indexOf('#') !== -1 || baseSafe.indexOf('?') !== -1) { return null; }
+      if (!/^\/guides\//.test(baseSafe) || !/\.pdf$/i.test(baseSafe)) { return null; }
+      return baseSafe + '#page=' + pageFrag;
+    }
+    if (ALLOWED_URLS[u] === true) { return u; }
+    if (typeof ALLOWED_URLS[u] === 'string') { return ALLOWED_URLS[u]; }
+    try {
+      var enc = encodeURI(decodeURI(u));
+      if (ALLOWED_URLS[enc] === true) { return enc; }
+    } catch (e) {}
+    // Allow Offline Encyclopedia search links: /encyclopedia/?q=...
+    var eqMatch = u.match(/^\/encyclopedia\/?\?q=([^#]+)$/i);
+    if (eqMatch) {
+      try {
+        var q = decodeURIComponent(eqMatch[1].replace(/\+/g, ' ')).trim().slice(0, 120);
+        if (q) { return '/encyclopedia/?q=' + encodeURIComponent(q); }
+      } catch (e) {}
+    }
+    // Allow direct Offline Encyclopedia article links: /encyclopedia/?path=/content/<book>/<article>
+    var epMatch = u.match(/^\/encyclopedia\/?\?(?:path=([^&#]+)|q=[^&#]*&path=([^&#]+))$/i);
+    if (epMatch) {
+      try {
+        var cleanPath = decodeURIComponent((epMatch[1] || epMatch[2] || '').replace(/\+/g, ' ')).trim();
+        var bad = cleanPath.indexOf('..') !== -1 || cleanPath.indexOf('//') !== -1 ||
+          cleanPath.indexOf('\\') !== -1 || /[\x00-\x1f\x7f]/.test(cleanPath) ||
+          /%2e%2e|%2e\.|\.%2e|%5c|%00/i.test(cleanPath);
+        if (cleanPath.indexOf('/content/') === 0 && !bad && cleanPath.length <= 300 &&
+            /^\/content\/[^\/?#]+\/[^\/?#]/.test(cleanPath)) {
+          return '/encyclopedia/?path=' + encodeURIComponent(cleanPath);
+        }
+      } catch (e) {}
+      return null;
+    }
+    // Rewrite invented /encyclopedia/<slug> or /wiki/<slug> paths into safe Encyclopedia searches
+    var slugMatch = u.match(/^\/(?:encyclopedia|wiki)\/([^?#]+)$/i);
+    if (slugMatch) {
+      try {
+        var term = decodeURIComponent(slugMatch[1]).replace(/[/_-]+/g, ' ').trim().slice(0, 120);
+        if (term) { return '/encyclopedia/?q=' + encodeURIComponent(term); }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function formatInline(str) {
+    var links = [];
+    var withPlaceholders = String(str).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (full, label, rawUrl) {
+      var safe = resolveSafeVaultUrl(rawUrl);
+      if (!safe) { return label; }
+      var idx = links.length;
+      links.push('<a href="' + escHtml(safe) + '" target="_blank" rel="noopener">' + escHtml(label) + '</a>');
+      return '@@LINK' + idx + '@@';
+    });
+    var out = escHtml(withPlaceholders);
+    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+    out = out.replace(/(^|[^\*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+    out = out.replace(/@@LINK(\d+)@@/g, function (_, idx) { return links[Number(idx)] || ''; });
+    return out;
+  }
+
+  function renderMarkdown(text) {
+    var src = String(text || '').replace(/\r\n/g, '\n');
+    var codeBlocks = [];
+    src = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function (_, lang, code) {
+      var idx = codeBlocks.length;
+      codeBlocks.push('<pre><code>' + escHtml(code.replace(/\n$/, '')) + '</code></pre>');
+      return '\n@@CODEBLOCK' + idx + '@@\n';
+    });
+
+    var lines = src.split('\n');
+    var html = [];
+    var para = [];
+    var listType = null;
+
+    function flushPara() {
+      if (!para.length) { return; }
+      html.push('<p>' + para.map(formatInline).join('<br>') + '</p>');
+      para = [];
+    }
+    function flushList() {
+      if (!listType) { return; }
+      html.push('</' + listType + '>');
+      listType = null;
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var trimmed = line.trim();
+      var cbMatch = trimmed.match(/^@@CODEBLOCK(\d+)@@$/);
+      if (cbMatch) {
+        flushPara(); flushList();
+        html.push(codeBlocks[Number(cbMatch[1])]);
+        continue;
+      }
+      if (!trimmed) {
+        flushPara(); flushList();
+        continue;
+      }
+      var hMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+      if (hMatch) {
+        flushPara(); flushList();
+        var lvl = hMatch[1].length;
+        html.push('<h' + lvl + '>' + formatInline(hMatch[2]) + '</h' + lvl + '>');
+        continue;
+      }
+      var ulMatch = line.match(/^\s*[-*•]\s+(.+)$/);
+      if (ulMatch) {
+        flushPara();
+        if (listType !== 'ul') { flushList(); html.push('<ul>'); listType = 'ul'; }
+        html.push('<li>' + formatInline(ulMatch[1]) + '</li>');
+        continue;
+      }
+      var olMatch = line.match(/^\s*\d+[.)]\s+(.+)$/);
+      if (olMatch) {
+        flushPara();
+        if (listType !== 'ol') { flushList(); html.push('<ol>'); listType = 'ol'; }
+        html.push('<li>' + formatInline(olMatch[1]) + '</li>');
+        continue;
+      }
+      flushList();
+      para.push(trimmed);
+    }
+    flushPara();
+    flushList();
+    return html.join('');
+  }
+
+  function buildSourcesDetails(excerpts) {
+    if (!Array.isArray(excerpts) || !excerpts.length) { return null; }
+    var det = document.createElement('details');
+    det.className = 'source-box';
+    var sum = document.createElement('summary');
+    excerpts = excerpts.filter(function (e) { return e && e.text; }).slice().sort(function (a, b) {
+      return (a.sourceType === 'guide' ? 0 : 1) - (b.sourceType === 'guide' ? 0 : 1);
+    });
+    if (!excerpts.length) { return null; }
+    var names = excerpts.map(function (e) {
+      if (e.sourceType === 'guide') {
+        if (e.isPdf && e.page) { return (e.guideTitle || e.title) + ' (p. ' + e.page + ')'; }
+        return e.guideTitle || e.title || 'Vault guide';
+      }
+      return e.title || 'Encyclopedia';
+    });
+    sum.textContent = (excerpts.length === 1 ? 'Source excerpt: ' : 'Source excerpts: ') + names.join(', ');
+    det.appendChild(sum);
+    for (var i = 0; i < excerpts.length; i++) {
+      var ex = excerpts[i];
+      if (!ex || !ex.text) { continue; }
+      var item = document.createElement('div');
+      item.className = 'source-item';
+      var head = document.createElement('div');
+      head.className = 'source-item-head';
+      var safeHref = resolveSafeVaultUrl(ex.link || '');
+      if (safeHref) {
+        var a = document.createElement('a');
+        a.href = safeHref;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = (ex.sourceType === 'guide' ? '[Guide] ' : '[Encyclopedia] ') + (ex.title || 'Open article') + ' ↗';
+        head.appendChild(a);
+      } else {
+        head.textContent = (ex.sourceType === 'guide' ? '[Guide] ' : '[Encyclopedia] ') + (ex.title || 'Encyclopedia');
+      }
+      var txt = document.createElement('div');
+      txt.className = 'source-item-text';
+      txt.textContent = ex.text;
+      item.appendChild(head);
+      item.appendChild(txt);
+      det.appendChild(item);
+    }
+    return det;
+  }
+
+  function addMessage(role, text, excerpts) {
+    var div = document.createElement('div');
+    div.className = 'msg ' + role;
+    var r = document.createElement('div');
+    r.className = 'role';
+    r.textContent = role === 'user' ? 'You' : 'Sally';
+    var body = document.createElement('div');
+    body.className = 'body';
+    if (role === 'assistant') { body.innerHTML = renderMarkdown(text); } else { body.textContent = text; }
+    div.appendChild(r);
+    div.appendChild(body);
+    if (role === 'assistant' && excerpts && excerpts.length) {
+      var srcBox = buildSourcesDetails(excerpts);
+      if (srcBox) { div.appendChild(srcBox); }
+    }
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return body;
+  }
+
+  // Restore saved chat history if present
+  try {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    var raw = sessionStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) {
+        history = parsed.filter(function (m) {
+          return m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string';
+        }).slice(-MAX_SAVED);
+        for (var k = 0; k < history.length; k++) {
+          addMessage(history[k].role, history[k].content, history[k].excerpts);
+        }
+      }
+    }
+  } catch (e) {}
+
+  function setBusy(on) {
+    busy = on;
+    sendBtn.disabled = on || switching;
+    sendBtn.style.display = on ? 'none' : '';
+    stopBtn.style.display = on ? '' : 'none';
+  }
+
+  function stopAll() {
+    if (controller) { controller.abort(); controller = null; }
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+  }
+
+  stopBtn.addEventListener('click', function () {
+    if (stopBtn._onStop) { stopBtn._onStop(); }
+  });
+
+  clearBtn.addEventListener('click', function () {
+    stopAll();
+    setBusy(false);
+    history = [];
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    chat.innerHTML = '';
+    if (welcome) { welcome.style.display = ''; chat.appendChild(welcome); }
+    input.focus();
+  });
+
+  function autoSizeInput() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(Math.max(input.scrollHeight, 96), 260) + 'px';
+  }
+  input.addEventListener('input', autoSizeInput);
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      form.dispatchEvent(new Event('submit'));
+    }
+  });
+
+
+  // ---- In-page model switcher (talks to system/ai-switcher via Caddy at /api/ai-control/) ----
+  var modelSelect = document.getElementById('modelSelect');
+  var switching = false;
+  var switchPollTimer = null;
+  var switchFailures = 0;
+  var controlAvailable = false;
+  var lastStatus = null;
+  var TIER_SHORT = { tiny: 'Tiny (1B)', small: 'Small (3B)', large: 'Large (4B)' };
+  var TIER_LABEL = { tiny: 'lightweight', small: 'standard', large: 'larger' };
+  var TIER_ORDER = ['tiny', 'small', 'large'];
+
+  function tierName(t) { return TIER_SHORT[t] || t || 'model'; }
+
+  function setBadge(text, cls) {
+    badge.textContent = text;
+    badge.classList.toggle('switching', cls === 'switching');
+    badge.classList.toggle('err', cls === 'err');
+  }
+
+  function ramSuffix(st) {
+    var r = (st && st.ramGB != null) ? st.ramGB : (state ? state.ramGB : null);
+    return (r != null && r !== '') ? ' · ' + r + ' GB RAM' : '';
+  }
+
+  function readyBadgeText(st) {
+    if (!st || st.activeTier === 'off' || !st.activeTier) {
+      return 'Off' + (st && st.ramGB != null ? ' (' + st.ramGB + ' GB RAM)' : '');
+    }
+    var label = TIER_LABEL[st.activeTier] || st.activeTier;
+    return label + ' · ' + (st.activeModel || '') + ' (' + (st.ramGB != null ? st.ramGB + ' GB RAM' : 'ready') + ')';
+  }
+
+  function fallbackBadge() {
+    if (state) {
+      if (state.ai === 'off') { setBadge('Off (' + state.ramGB + ' GB RAM)'); }
+      else { setBadge(state.aiLabel + ' · ' + state.model + ' (' + state.ramGB + ' GB RAM)'); }
+    } else {
+      setBadge('Local llamafile');
+    }
+  }
+
+  function fillSelect(st) {
+    var avail = Array.isArray(st.available) ? st.available : [];
+    modelSelect.innerHTML = '';
+    var seenActive = false;
+    for (var i = 0; i < TIER_ORDER.length; i++) {
+      for (var j = 0; j < avail.length; j++) {
+        var a = avail[j];
+        if (!a || a.tier !== TIER_ORDER[i]) { continue; }
+        var opt = document.createElement('option');
+        opt.value = a.tier;
+        opt.textContent = a.label || tierName(a.tier);
+        if (a.model) { opt.title = a.model + (a.sizeLabel ? ' · ' + a.sizeLabel : ''); }
+        modelSelect.appendChild(opt);
+        if (a.tier === st.activeTier) { seenActive = true; }
+      }
+    }
+    if (!seenActive) {
+      var ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = st.activeTier && st.activeTier !== 'off' ? tierName(st.activeTier) : 'Choose a model…';
+      ph.disabled = true;
+      modelSelect.insertBefore(ph, modelSelect.firstChild);
+      modelSelect.value = '';
+    } else {
+      modelSelect.value = st.activeTier;
+    }
+    if (st.status === 'switching' && st.targetTier) {
+      for (var oi = 0; oi < modelSelect.options.length; oi++) {
+        if (modelSelect.options[oi].value === st.targetTier) { modelSelect.value = st.targetTier; }
+      }
+    }
+    modelSelect.hidden = modelSelect.options.length === 0;
+  }
+
+  function setSwitchingUI(on) {
+    switching = on;
+    modelSelect.disabled = on;
+    sendBtn.disabled = on || busy;
+  }
+
+  function fetchStatus() {
+    return fetch('/api/ai-control/status', { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) { throw new Error('HTTP ' + res.status); }
+      return res.json();
+    }).then(function (st) {
+      if (!st || typeof st.status !== 'string') { throw new Error('bad status'); }
+      return st;
+    });
+  }
+
+  function applyStatus(st) {
+    lastStatus = st;
+    fillSelect(st);
+    if (st.status === 'switching') {
+      setSwitchingUI(true);
+      setBadge('Switching to ' + tierName(st.targetTier) + '… (5–15s)', 'switching');
+      schedulePoll();
+    } else if (st.status === 'starting') {
+      setBadge('Loading ' + tierName(st.activeTier) + '…', 'switching');
+      schedulePoll();
+    } else if (st.status === 'ready') {
+      setSwitchingUI(false);
+      setBadge(readyBadgeText(st));
+    } else if (st.status === 'error') {
+      setSwitchingUI(false);
+      setBadge('Model error: ' + (st.error || 'assistant not running') + ' — pick a model to retry', 'err');
+    } else {
+      setSwitchingUI(false);
+      setBadge('Off' + (st.ramGB != null ? ' (' + st.ramGB + ' GB RAM)' : '') + ' — pick a model to start Sally');
+    }
+  }
+
+  function schedulePoll() {
+    if (switchPollTimer) { return; }
+    switchPollTimer = setTimeout(function () {
+      switchPollTimer = null;
+      fetchStatus().then(function (st) {
+        switchFailures = 0;
+        applyStatus(st);
+      }).catch(function () {
+        switchFailures++;
+        if (switchFailures < 10) { schedulePoll(); return; }
+        setSwitchingUI(false);
+        setBadge('Could not check model status — restart the Vault if this continues', 'err');
+      });
+    }, 1000);
+  }
+
+  function cancelInFlightChat() {
+    if (busy && stopBtn._onStop) { stopBtn._onStop(); }
+  }
+
+  modelSelect.addEventListener('change', function () {
+    var tier = modelSelect.value;
+    if (!tier || switching) { return; }
+    if (lastStatus && tier === lastStatus.activeTier && lastStatus.status === 'ready') { return; }
+    cancelInFlightChat();
+    setSwitchingUI(true);
+    setBadge('Switching to ' + tierName(tier) + '…', 'switching');
+    fetch('/api/ai-control/switch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tier: tier }),
+      cache: 'no-store'
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (obj) {
+        if (res.status === 409) { setBadge('Switching to ' + tierName(tier) + '… (5–15s)', 'switching'); schedulePoll(); return; }
+        if (!res.ok || !obj || obj.ok === false) {
+          throw new Error((obj && obj.error) || ('HTTP ' + res.status));
+        }
+        if (obj.status === 'ready') {
+          return fetchStatus().then(applyStatus);
+        }
+        setBadge('Switching to ' + tierName(tier) + '… (5–15s)', 'switching');
+        schedulePoll();
+      });
+    }).catch(function (err) {
+      setSwitchingUI(false);
+      if (lastStatus) { fillSelect(lastStatus); }
+      setBadge('Could not switch model (' + (err && err.message ? err.message : 'connection error') + ')', 'err');
+    });
+  });
+
+  fetchStatus().then(function (st) {
+    controlAvailable = true;
+    applyStatus(st);
+  }).catch(function () {
+    controlAvailable = false;
+    modelSelect.hidden = true;
+  });
+
+  var SAVE_CHAT_RE = /^\s*(?:please\s+)?(?:can you\s+|could you\s+|would you\s+)?(?:save|remember)(?:\s+(?:this|the|my|our|a|larger))?\s+(?:chat|conversation|notes?)\b/i;
+  var EXPORT_CHAT_RE = /^\s*(?:please\s+)?(?:can you\s+|could you\s+|would you\s+)?(?:export|download)(?:\s+(?:this|the|my|our|a))?\s+(?:chat|conversation|transcript)\b/i;
+  var SHOW_NOTES_RE = /^\s*(?:please\s+)?(?:show|list|what(?:'s| is| are)(?: in)?)(?:\s+(?:my|your|the))?\s+saved\s+(?:chats?|notes?|memory)\b/i;
+  var CLEAR_NOTES_RE = /^\s*(?:please\s+)?(?:clear|delete|forget|erase)(?:\s+(?:all|my|your|the))?\s+saved\s+(?:chats?|notes?|memory)\b/i;
+
+  function loadSavedNotes() {
+    try {
+      var raw = localStorage.getItem(NOTES_KEY);
+      if (!raw) { return []; }
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.slice(-MAX_NOTES) : [];
+    } catch (e) { return []; }
+  }
+
+  function storeSavedNotes(notes) {
+    try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes.slice(-MAX_NOTES))); } catch (e) {}
+  }
+
+  function buildFallbackSummary(msgs) {
+    var parts = [];
+    for (var i = Math.max(0, msgs.length - 8); i < msgs.length; i++) {
+      var m = msgs[i];
+      var snippet = m.content.replace(/\s+/g, ' ').trim().slice(0, 140);
+      parts.push((m.role === 'user' ? 'User: ' : 'Sally: ') + snippet);
+    }
+    return parts.join(' | ').slice(0, 600);
+  }
+
+  function downloadChatTranscript() {
+    if (!history.length) { return null; }
+    var d = new Date();
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    var stamp = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+    var fname = 'sally-chat-' + stamp + '.txt';
+    var lines = ['Sally — Offline Vault Chat (' + d.toLocaleString() + ')', ''];
+    for (var i = 0; i < history.length; i++) {
+      lines.push((history[i].role === 'user' ? 'You' : 'Sally') + ':');
+      lines.push(history[i].content);
+      lines.push('');
+    }
+    var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    return fname;
+  }
+
+  var CREATOR_RE = /^(?:(?:hi|hey|hello|sally)[,!.\s]+)?(?:(?:what\s+can\s+you\s+tell\s+me|tell\s+me|can\s+you\s+tell\s+me|anything)\s+about\s+(?:the\s+)?(?:creator|author|maker|builder)\b|(?:who|what)\s+(?:created|made|built|wrote|designed|is\s+the\s+(?:creator|author|maker|builder)\s+of)\s+(?:you|sally|this|the\s+(?:tool|vault|offline\s+vault|assistant|app))\b|who\s+(?:is|was)\s+(?:your|the)\s+(?:creator|author|maker|builder)\b|where\s+(?:did|do)\s+(?:you|sally|this(?:\s+tool|\s+vault|\s+app)?|the\s+(?:vault|offline\s+vault|tool))\s+come\s+from\b|(?:what|who)\s+is\s+g\^3\b|(?:read|show)\s+(?:me\s+)?(?:her|the\s+author(?:'s)?|the\s+creator(?:'s)?)\s+blurb\b)/i;
+  var GEM_FARM_RE = /^(?:(?:hi|hey|hello|sally)[,!.\s]+)?(?:(?:what|where|who)\s+(?:is|was)\s+gem\s*farm|(?:tell\s+me|what\s+can\s+you\s+tell\s+me)\s+about\s+gem\s*farm|gem\s*farm)\b/i;
+  var MELINDA_RE = /^(?:(?:hi|hey|hello|sally)[,!.\s]+)?(?:(?:who|what)\s+(?:is|was)\s+melinda\s+michael|(?:tell\s+me|what\s+can\s+you\s+tell\s+me)\s+about\s+melinda\s+michael|melinda\s+michael)\b/i;
+  var YES_BLURB_RE = /^(?:yes|yeah|yep|yup|sure|please|ok|okay|y|yes\s+please|sure\s+thing|go\s+ahead|read\s+it|show\s+me|i\s+would|i'd\s+love\s+to|of\s+course)[.!\s]*$/i;
+  var GEM_FARM_REPLY = 'GEM FARM is the name of the farm the creator of this tool was raised on. Would you like to read her blurb?';
+  var MELINDA_REPLY = 'Melinda Michael is the real name of the creator of this tool. Would you like to read her blurb?';
+  var AUTHOR_STATEMENT =
+    'Here is a statement written by the creator:\n\n' +
+    'Hi, my name is Gigi. The Offline Vault and Sally were built by AI at my direction. The data, functionality, and aesthetics are my own choices or inspired by real people building similar offline vaults. There are dozens of us, dozens!\n\n' +
+    'G^3 itself is just a reference to my name, which can be spelled mathematically if you concatenate: ((Gi)^3) + (L^2) + ie\n\n' +
+    'I greatly enjoy bushcraft and the outdoors. Since the advent of modern AI there has been a growing undercurrent of concern about the future of humanity. This tool started as a hobby gift for someone I dearly love, but has grown into something more. I hope this tool finds you in "hobby" mode, and not in crisis, but it has been designed for the latter.\n\n' +
+    'The AI assistant, Sally, is named after my mom. She is deeply intelligent and a very calming and supportive person. She\'s also hilarious. Just the type I would want to speak with if I were in crisis (and have, many times).\n\n' +
+    'If you want to add some humor to her responses, just ask. But by default, she will always be kind, direct, and supportive. And frankly, LLMs have a very odd sense of humor; it\'s not possible for me to coach the model to reflect my mother\'s humor, she is truly boundless.\n\n' +
+    'If you\'re reading this, I hope you are safe and happy. And if you are not, keep going.\n\n' +
+    'Gigi';
+
+  var BOOK_RECOMMEND_RE = /^(?:(?:hi|hey|hello|sally)[,!.\s]+)?(?:(?:i'm|i\s+am|we're|we\s+are)?\s*looking\s+for\s+(?:something|a\s+book|a\s+good\s+book|books)\s+to\s+read|what\s+(?:should|can)\s+i\s+read|(?:can\s+you\s+)?(?:recommend|suggest)\s+(?:me\s+)?(?:a\s+book|a\s+good\s+book|some\s+books|something\s+to\s+read|books)|(?:any|got\s+any|give\s+me)\s+book\s+recommendations?|book\s+recommendations?|reading\s+list|what\s+books\s+(?:are\s+in|do\s+you\s+have))(?:\s+(?:please|for\s+me|right\s+now|tonight|today|to\s+read|in\s+(?:here|the\s+vault|gutenberg|the\s+encyclopedia)|on\s+here|here))*\s*[?!.]*$/i;
+  var BOOK_RECOMMEND_LIST =
+    'Here is a curated shelf of public-domain classics you can open right now in the Offline Encyclopedia (Project Gutenberg):\n\n' +
+    '**Seafaring & the Ocean**\n' +
+    '- [Sailing Alone Around the World](/encyclopedia/?q=Sailing+Alone+Around+the+World+Slocum) — Joshua Slocum\n' +
+    '- [Two Years Before the Mast](/encyclopedia/?q=Two+Years+Before+the+Mast+Dana) — Richard Henry Dana Jr.\n' +
+    '- [Treasure Island](/encyclopedia/?q=Treasure+Island+Stevenson) — Robert Louis Stevenson\n' +
+    '- [Twenty Thousand Leagues Under the Seas](/encyclopedia/?q=Twenty+Thousand+Leagues+Under+the+Seas+Verne) — Jules Verne\n' +
+    '- [The Sea-Wolf](/encyclopedia/?q=The+Sea-Wolf+Jack+London) — Jack London\n' +
+    '- [Moby-Dick](/encyclopedia/?q=Moby-Dick+Melville) — Herman Melville\n\n' +
+    '**Bushcraft, Wilderness & Survival**\n' +
+    '- [Woodcraft and Camping](/encyclopedia/?q=Woodcraft+and+Camping+Nessmuk) — George Washington Sears ("Nessmuk")\n' +
+    '- [Camping and Woodcraft](/encyclopedia/?q=Camping+and+Woodcraft+Kephart) — Horace Kephart\n' +
+    '- [The Call of the Wild](/encyclopedia/?q=The+Call+of+the+Wild+Jack+London) — Jack London\n' +
+    '- [Walden](/encyclopedia/?q=Walden+Thoreau) — Henry David Thoreau\n' +
+    '- [Our National Parks](/encyclopedia/?q=Our+National+Parks+John+Muir) — John Muir\n' +
+    '- [Robinson Crusoe](/encyclopedia/?q=Robinson+Crusoe+Defoe) — Daniel Defoe\n\n' +
+    '**Calm in a Storm (Grounding & Philosophy)**\n' +
+    '- [Meditations](/encyclopedia/?q=Meditations+Marcus+Aurelius) — Marcus Aurelius\n' +
+    '- [The Enchiridion](/encyclopedia/?q=Enchiridion+Epictetus) — Epictetus\n' +
+    '- [Tao Te Ching](/encyclopedia/?q=Tao+Te+Ching+Lao+Tzu) — Lao Tzu\n' +
+    '- [Essays (Self-Reliance)](/encyclopedia/?q=Self-Reliance+Emerson) — Ralph Waldo Emerson\n\n' +
+    '**Humor & Lighthearted Escapes**\n' +
+    '- [Three Men in a Boat](/encyclopedia/?q=Three+Men+in+a+Boat+Jerome) — Jerome K. Jerome\n' +
+    '- [My Man Jeeves](/encyclopedia/?q=My+Man+Jeeves+Wodehouse) — P. G. Wodehouse\n' +
+    '- [Roughing It](/encyclopedia/?q=Roughing+It+Mark+Twain) & [Huckleberry Finn](/encyclopedia/?q=Huckleberry+Finn+Mark+Twain) — Mark Twain\n' +
+    '- [The Importance of Being Earnest](/encyclopedia/?q=The+Importance+of+Being+Earnest+Oscar+Wilde) — Oscar Wilde\n\n' +
+    '**Page-Turners, Mystery & Sci-Fi**\n' +
+    '- [The Count of Monte Cristo](/encyclopedia/?q=The+Count+of+Monte+Cristo+Dumas) — Alexandre Dumas\n' +
+    '- [The Adventures of Sherlock Holmes](/encyclopedia/?q=The+Adventures+of+Sherlock+Holmes+Conan+Doyle) — Arthur Conan Doyle\n' +
+    '- [The Hound of the Baskervilles](/encyclopedia/?q=The+Hound+of+the+Baskervilles+Conan+Doyle) — Arthur Conan Doyle\n' +
+    '- [The Time Machine](/encyclopedia/?q=The+Time+Machine+Wells) & [The War of the Worlds](/encyclopedia/?q=The+War+of+the+Worlds+Wells) — H. G. Wells\n' +
+    '- [Frankenstein](/encyclopedia/?q=Frankenstein+Mary+Shelley) — Mary Shelley\n' +
+    '- [Pride and Prejudice](/encyclopedia/?q=Pride+and+Prejudice+Jane+Austen) — Jane Austen\n\n' +
+    '**Practical & History**\n' +
+    '- [The Autobiography of Benjamin Franklin](/encyclopedia/?q=Autobiography+of+Benjamin+Franklin) — Benjamin Franklin\n' +
+    '- [The Art of War](/encyclopedia/?q=The+Art+of+War+Sun+Tzu) — Sun Tzu\n\n' +
+    'Click any title to open it in the Offline Encyclopedia, or tell me a specific genre or author you are in the mood for.';
+
+  // ---------- Project Gutenberg catalog search (book requests by topic / mood / genre / author) ----------
+  // Specific book requests ("Id like a book about hope", "books by Jack London", "a sci-fi book").
+  // Generic asks ("Can you recommend a book") are already handled above by BOOK_RECOMMEND_RE.
+  var BOOK_NOUN_RE = /\b(?:books?|novels?|e-?books?|fiction|literature|classics?|stor(?:y|ies)|tales?|poetry|poems?|plays?)\b/i;
+  var BOOK_READ_RE = /\b(?:read|reading)\b/i;
+  var BOOK_AUTHOR_RE = /\b(?:books?|novels?|stories|works|writings|fiction|poetry|poems)\s+(?:by|from|written\s+by)\s+\S/i;
+  var BOOK_INTENT_RE = /\b(?:recommend\w*|suggest\w*|looking\s+for|look\s+for|want|wanna|would\s+like|i'?d\s+like|id\s+like|give\s+me|got\s+any|any\s+good|find\s+me|in\s+the\s+mood\s+for|something|anything|good)\b/i;
+  var BOOK_GENRE_RE = /\b(?:adventures?|myster(?:y|ies)|detective|sci-?fi|science\s+fiction|fantasy|romance|romantic|horrors?|scary|spooky|ghost\s+stor(?:y|ies)|gothic|funny|humou?r\w*|comedy|comedies|westerns?|thrillers?|pirate\w*|surviv\w*|war|philosoph\w*|historical|history|kids?|children'?s?|love)\b/i;
+  var BOOK_NOT_RE = /^\s*(?:how\s+(?:do|can|could|should|would|to|did)\b|what(?:'s|\s+is|\s+are|\s+was)\s+(?:a|an|the)\b|who\s+(?:wrote|is|was)\b|why\b|when\s+(?:did|was|is)\b|where\s+(?:is|can|do)\b|explain\b|define\b|fix\b|repair\b|treat\b|tie\b)/i;
+  var BOOK_HOWTO_RE = /\b(?:how\s+to\s+(?:write|publish|bind|print|make|build|repair|fix)|book\s*binding|bookbinding|log\s*book|logbook|notebook|checkbook|facebook)\b/i;
+
+  function isBookQuery(text) {
+    var t = String(text || '').trim();
+    if (!t || t.length > 300) { return false; }
+    if (BOOK_RECOMMEND_RE.test(t)) { return false; }
+    if (BOOK_NOT_RE.test(t) || BOOK_HOWTO_RE.test(t)) { return false; }
+    if (BOOK_AUTHOR_RE.test(t)) { return true; }
+    var hasNoun = BOOK_NOUN_RE.test(t);
+    var hasRead = BOOK_READ_RE.test(t);
+    if (hasNoun && (BOOK_INTENT_RE.test(t) || /\b(?:about|on|by|for|with|like)\b/i.test(t) || BOOK_GENRE_RE.test(t))) { return true; }
+    if (hasNoun && t.split(/\s+/).length <= 6) { return true; }
+    if (hasRead && (BOOK_INTENT_RE.test(t) || /\b(?:something|anything)\b/i.test(t)) && !/\bhow\b/i.test(t)) { return true; }
+    // "recommend a sea adventure", "suggest a mystery" — a recommendation ask naming a genre.
+    if (/^\s*(?:(?:hi|hey|hello|sally)[,!.\s]+)?(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:recommend|suggest)\b/i.test(t) && BOOK_GENRE_RE.test(t)) { return true; }
+    return false;
+  }
+  var BOOK_QUERY_RE = { test: function (text) { return isBookQuery(text); } };
+
+  var gutenbergIndex = null;       // { books: [...] } once loaded
+  var gutenbergIndexPromise = null;
+  var GUTENBERG_INDEX_URL = '/assistant/gutenberg-index.json';
+  var GUTENBERG_INDEX_TIMEOUT_MS = 15000;
+
+  function loadGutenbergIndex() {
+    if (gutenbergIndex) { return Promise.resolve(gutenbergIndex); }
+    if (gutenbergIndexPromise) { return gutenbergIndexPromise; }
+    if (typeof fetch === 'undefined') { return Promise.resolve(null); }
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { try { if (ctrl) { ctrl.abort(); } } catch (e) {} }, GUTENBERG_INDEX_TIMEOUT_MS);
+    gutenbergIndexPromise = fetch(GUTENBERG_INDEX_URL, ctrl ? { signal: ctrl.signal } : undefined).then(function (res) {
+      if (!res.ok) { throw new Error('HTTP ' + res.status); }
+      return res.json();
+    }).then(function (data) {
+      clearTimeout(timer);
+      if (data && Array.isArray(data.books) && data.books.length) {
+        gutenbergIndex = data;
+        return gutenbergIndex;
+      }
+      gutenbergIndexPromise = null;
+      return null;
+    }).catch(function () {
+      clearTimeout(timer);
+      gutenbergIndexPromise = null; // allow a retry on the next book request
+      return null;
+    });
+    return gutenbergIndexPromise;
+  }
+
+  var BOOK_FILLER = {
+    a:1, an:1, the:1, i:1, id:1, im:1, ive:1, me:1, my:1, we:1, us:1, our:1, you:1, your:1, am:1, is:1, are:1, be:1,
+    do:1, does:1, did:1, can:1, could:1, would:1, should:1, will:1, shall:1, may:1, might:1, to:1, of:1, in:1, on:1,
+    at:1, for:1, with:1, about:1, from:1, by:1, and:1, or:1, but:1, that:1, this:1, it:1, its:1, as:1, so:1, if:1,
+    book:1, books:1, novel:1, novels:1, ebook:1, ebooks:1, story:1, stories:1, tale:1, tales:1, read:1, reading:1,
+    reads:1, recommend:1, recommendation:1, recommendations:1, recommended:1, suggest:1, suggestion:1, suggestions:1,
+    looking:1, look:1, something:1, anything:1, some:1, any:1, good:1, great:1, best:1, nice:1, like:1, want:1,
+    wanted:1, please:1, give:1, got:1, find:1, hi:1, hey:1, hello:1, sally:1, thanks:1, thank:1, what:1, which:1,
+    there:1, have:1, has:1, know:1, really:1, very:1, quite:1, just:1, maybe:1, perhaps:1, one:1, few:1, couple:1,
+    classic:1, classics:1, literature:1, written:1, writer:1, author:1, authors:1, mood:1, kind:1, type:1, sort:1,
+    genre:1, thing:1, stuff:1
+  };
+
+  // Compact mood / theme / genre synonym map. Keys are normalized query tokens (phrases handled in code).
+  var BOOK_SYNONYMS = {
+    hope: ['hope', 'hopeful', 'optimism', 'optimistic', 'courage', 'perseverance', 'resilience', 'inspiration', 'inspirational', 'cheerfulness', 'uplifting'],
+    hopeful: ['hope', 'optimism', 'courage', 'perseverance', 'inspiration', 'faith', 'uplifting'],
+    inspiring: ['inspiration', 'inspirational', 'courage', 'perseverance', 'hope', 'conduct of life'],
+    inspirational: ['inspiration', 'inspirational', 'courage', 'perseverance', 'hope', 'conduct of life'],
+    uplifting: ['uplifting', 'hope', 'optimism', 'inspiration', 'cheerfulness', 'happiness'],
+    sad: ['grief', 'melancholy', 'sorrow', 'tragedies', 'tragic'],
+    grief: ['grief', 'mourning', 'bereavement', 'sorrow'],
+    funny: ['humor', 'humour', 'humorous', 'wit', 'comedy', 'comedies', 'satire', 'satirical', 'comic'],
+    humor: ['humor', 'humour', 'humorous', 'wit', 'comedy', 'comedies', 'satire', 'satirical', 'comic'],
+    humour: ['humor', 'humour', 'humorous', 'wit', 'comedy', 'comedies', 'satire', 'satirical', 'comic'],
+    comedy: ['comedy', 'comedies', 'humor', 'humour', 'humorous', 'wit', 'satire'],
+    satire: ['satire', 'satirical', 'humor', 'humour', 'wit'],
+    scary: ['horror', 'ghost', 'ghosts', 'gothic', 'supernatural', 'vampires', 'terror'],
+    horror: ['horror', 'ghost', 'ghosts', 'gothic', 'supernatural', 'vampires', 'terror'],
+    spooky: ['horror', 'ghost', 'ghosts', 'gothic', 'supernatural'],
+    ghost: ['ghost', 'ghosts', 'horror', 'supernatural', 'gothic'],
+    ghosts: ['ghost', 'ghosts', 'horror', 'supernatural', 'gothic'],
+    gothic: ['gothic', 'horror', 'supernatural'],
+    mystery: ['mystery', 'mysteries', 'detective', 'detectives', 'crime'],
+    mysteries: ['mystery', 'mysteries', 'detective', 'detectives', 'crime'],
+    detective: ['detective', 'detectives', 'mystery', 'mysteries', 'crime'],
+    crime: ['crime', 'detective', 'mystery', 'criminals'],
+    thriller: ['thriller', 'mystery', 'detective', 'suspense', 'crime'],
+    scifi: ['science fiction', 'science-fiction'],
+    fantasy: ['fantasy', 'fairy tales', 'magic'],
+    romance: ['romance', 'romantic', 'love', 'love stories', 'courtship'],
+    romantic: ['romance', 'romantic', 'love', 'love stories'],
+    love: ['love', 'romance', 'romantic', 'love stories', 'courtship'],
+    survival: ['survival', 'shipwreck', 'shipwrecks', 'castaways', 'castaway', 'wilderness', 'desert island'],
+    survive: ['survival', 'shipwreck', 'castaways', 'wilderness'],
+    shipwreck: ['shipwreck', 'shipwrecks', 'castaways', 'survival', 'sea stories'],
+    wilderness: ['wilderness', 'survival', 'frontier'],
+    sea: ['sea stories', 'sea', 'sailing', 'sailors', 'voyages', 'ocean', 'ships', 'seafaring', 'naval'],
+    ocean: ['sea stories', 'ocean', 'sea', 'sailing', 'voyages', 'ships'],
+    sailing: ['sailing', 'sea stories', 'sea', 'voyages', 'sailors', 'ships'],
+    sailor: ['sailors', 'sea stories', 'sailing', 'sea'],
+    sailors: ['sailors', 'sea stories', 'sailing', 'sea'],
+    ships: ['ships', 'sea stories', 'sailing', 'voyages'],
+    pirate: ['pirates', 'pirate', 'buccaneers', 'treasure'],
+    pirates: ['pirates', 'pirate', 'buccaneers', 'treasure'],
+    adventure: ['adventure', 'adventures', 'adventurers'],
+    adventures: ['adventure', 'adventures', 'adventurers'],
+    war: ['war stories', 'war', 'wars', 'military', 'soldiers', 'battles'],
+    military: ['military', 'war stories', 'war', 'soldiers', 'army'],
+    philosophy: ['philosophy', 'philosophical', 'ethics', 'stoicism', 'stoics'],
+    philosophical: ['philosophy', 'philosophical', 'ethics', 'stoicism'],
+    stoicism: ['stoicism', 'stoics', 'philosophy', 'ethics'],
+    history: ['history', 'historical', 'historical fiction'],
+    historical: ['historical fiction', 'historical', 'history'],
+    kids: ['children', 'juvenile'],
+    kid: ['children', 'juvenile'],
+    children: ['children', 'juvenile'],
+    childrens: ['children', 'juvenile'],
+    child: ['children', 'juvenile'],
+    western: ['western', 'western stories', 'cowboys', 'frontier'],
+    westerns: ['western', 'western stories', 'cowboys', 'frontier'],
+    cowboys: ['cowboys', 'western stories', 'western'],
+    poetry: ['poetry', 'poems', 'verse'],
+    poems: ['poetry', 'poems', 'verse'],
+    poem: ['poetry', 'poems', 'verse'],
+    travel: ['travel', 'voyages and travels', 'description and travel'],
+    nature: ['nature', 'natural history', 'animals'],
+    animals: ['animals', 'animal', 'natural history'],
+    fairy: ['fairy tales', 'fairy', 'folklore'],
+    mythology: ['mythology', 'myths', 'legends', 'folklore'],
+    space: ['space', 'science fiction', 'planets', 'mars'],
+    friendship: ['friendship', 'friends'],
+    courage: ['courage', 'bravery', 'heroism'],
+    pioneer: ['pioneers', 'frontier', 'settlers'],
+    pioneers: ['pioneers', 'frontier', 'settlers'],
+    frontier: ['frontier', 'pioneers', 'western stories'],
+    arctic: ['arctic', 'polar'],
+    exploration: ['exploration', 'explorers', 'voyages', 'expeditions'],
+    vampires: ['vampires', 'horror', 'gothic']
+  };
+
+  function bookNorm(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[\u2018\u2019\u02bc]/g, "'")
+      .replace(/sci[\s-]?fi\b/g, 'scifi')
+      .replace(/[^a-z0-9'\-\s]+/g, ' ')
+      .replace(/'/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function bookStem(w) {
+    if (w.length > 4 && /ies$/.test(w)) { return w.slice(0, -3) + 'y'; }
+    if (w.length > 4 && /(ses|xes|ches|shes)$/.test(w)) { return w.slice(0, -2); }
+    if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) { return w.slice(0, -1); }
+    return w;
+  }
+
+  function bookEscapeRe(s) { return s.replace(/[.*+?^$()|[\]\\]/g, '\\$&'); }
+
+  // Build the list of search concepts from a user query.
+  function bookQueryConcepts(query) {
+    var q = bookNorm(query);
+    var authorAsk = /\b(?:by|written by|from)\s+([a-z][a-z\s\-.]{1,60})$/.exec(q);
+    var words = q.replace(/-/g, ' ').split(' ').filter(Boolean);
+    var terms = [];
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (w.length < 2) { continue; }
+      if (BOOK_FILLER[w]) { continue; }
+      terms.push(w);
+    }
+    var concepts = [];
+    var seen = {};
+    for (var t = 0; t < terms.length; t++) {
+      var term = terms[t];
+      var key = term;
+      var syn = BOOK_SYNONYMS[key] || BOOK_SYNONYMS[bookStem(key)];
+      if (term === 'science' && terms[t + 1] === 'fiction') { syn = BOOK_SYNONYMS.scifi; key = 'scifi'; t++; }
+      else if (term === 'fiction' && t > 0 && terms[t - 1] === 'science') { continue; }
+      if (term === 'fairy' && (terms[t + 1] === 'tales' || terms[t + 1] === 'tale')) { syn = BOOK_SYNONYMS.fairy; t++; }
+      if (seen[key]) { continue; }
+      seen[key] = 1;
+      var alts = [key];
+      if (syn) { for (var s = 0; s < syn.length; s++) { if (alts.indexOf(syn[s]) === -1) { alts.push(syn[s]); } } }
+      var stem = bookStem(key);
+      if (stem !== key && alts.indexOf(stem) === -1) { alts.push(stem); }
+      concepts.push({ term: key, alts: alts, expanded: !!syn });
+    }
+    return { concepts: concepts, terms: terms, authorAsk: authorAsk ? authorAsk[1].trim() : '', phrase: terms.join(' ') };
+  }
+
+  var BOOK_IRREGULAR_PLURALS = { child: 'children', man: 'men', woman: 'women', mouse: 'mice' };
+  var bookRegexCache = {};
+  function bookAltRegex(alt, thematic) {
+    var key = alt + (thematic ? '|t' : '|x');
+    if (bookRegexCache[key]) { return bookRegexCache[key]; }
+    var a = BOOK_IRREGULAR_PLURALS[alt] ? '(?:' + bookEscapeRe(alt) + '|' + bookEscapeRe(BOOK_IRREGULAR_PLURALS[alt]) + ')' : bookEscapeRe(alt);
+    var rx;
+    if (thematic) {
+      // Topic words: whole-word match, allowing only plural endings ("ghosts", "castaways", "mysteries").
+      var plural = /[^s]y$/.test(alt) ? '(?:|' + bookEscapeRe(alt.slice(0, -1)) + 'ies)' : (/al$/.test(alt) ? '' : '(?:s|es)?');
+      rx = new RegExp('(?:^|[^a-z0-9])(?:' + a + plural + ')(?![a-z0-9])', 'i');
+    } else {
+      rx = new RegExp('(?:^|[^a-z0-9])' + a + '(?:s|es)?(?![a-z0-9])', 'i');
+    }
+    bookRegexCache[key] = rx;
+    return rx;
+  }
+
+  function gutenbergAuthorLastName(author) {
+    var a = String(author || '').split(/,| and /)[0].trim();
+    if (!a || /^(various|anonymous|unknown)$/i.test(a)) { return ''; }
+    a = a.replace(/\s+(?:père|fils|Jr\.?|Sr\.?|the Elder|the Younger)$/i, '');
+    var parts = a.split(/\s+/);
+    return parts.length ? parts[parts.length - 1] : '';
+  }
+
+  function gutenbergBookLink(book) {
+    var last = gutenbergAuthorLastName(book[2]);
+    var q = String(book[1] || '').replace(/[\[\]]/g, '') + (last ? ' ' + last : '');
+    return '/encyclopedia/?q=' + encodeURIComponent(q).replace(/%20/g, '+');
+  }
+
+  // Near-duplicate editions ("Twenty Thousand Leagues under the Sea" / "... Under the Seas: An Underwater Tour").
+  function bookTitleKey(title, author) {
+    var t = String(title || '').toLowerCase().replace(/^(?:the|a|an)\s+/, '');
+    t = t.replace(/,?\s*\b(?:volume|vol\.?|part|book|no\.?)\s+(?:[0-9]+|[ivxlc]+)\b.*$/, '');
+    t = t.split(/\s*[;:(\[]|\s+—\s+|\s+-\s+/)[0];
+    t = t.replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(function (w) {
+      return w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w;
+    }).join(' ');
+    return t + '|' + String(author || '').toLowerCase().split(/,| and /)[0].trim();
+  }
+
+  var BOOK_NAME_PATTERNS = {
+    hope: /\bgood hope\b|\bhope[- ]scott\b|\bhope moncrieff\b|\bhope \((?:brigantine|ship|brig|schooner|bark|sloop|vessel|steamboat)\)/i
+  };
+  var BOOK_LOWVALUE_TITLE_RE = /^(?:index of the project gutenberg|the project gutenberg works of|project gutenberg(?:'s)? )/i;
+  var BOOK_LOWVALUE_SUBJECT_RE = /\b(?:indexes|periodicals|catalogs)\b/i;
+
+  function searchGutenbergCatalog(query, limit) {
+    limit = limit || 10;
+    if (!gutenbergIndex || !Array.isArray(gutenbergIndex.books)) { return []; }
+    var parsed = bookQueryConcepts(query);
+    var concepts = parsed.concepts;
+    if (!concepts.length) { return []; }
+    var books = gutenbergIndex.books;
+    var phrase = parsed.phrase;
+    var authorAsk = !!parsed.authorAsk;
+    // Does the query look like an author name? (every concept appears in some book's author field)
+    var conceptsInAuthors = concepts.map(function () { return false; });
+    if (!authorAsk) {
+      for (var b0 = 0; b0 < books.length; b0++) {
+        var au0 = String(books[b0][2] || '').toLowerCase();
+        var allFound = true;
+        for (var c0 = 0; c0 < concepts.length; c0++) {
+          if (!conceptsInAuthors[c0]) {
+            if (bookAltRegex(concepts[c0].term, false).test(au0)) { conceptsInAuthors[c0] = true; } else { allFound = false; }
+          }
+        }
+        if (allFound) { break; }
+      }
+    }
+    var authorMode = authorAsk || (conceptsInAuthors.length > 0 && conceptsInAuthors.every(Boolean) &&
+      concepts.every(function (c) { return !c.expanded; }));
+    var scored = [];
+    for (var b = 0; b < books.length; b++) {
+      var bk = books[b];
+      var title = String(bk[1] || '').toLowerCase();
+      var author = String(bk[2] || '').toLowerCase();
+      var subj = String(bk[3] || '').toLowerCase();
+      var shelf = String(bk[4] || '').toLowerCase();
+      var score = 0;
+      var matched = 0;
+      var authorMatched = 0;
+      var exactTopicHits = 0;
+      var titleOnlyHits = 0;
+      for (var c = 0; c < concepts.length; c++) {
+        var con = concepts[c];
+        var best = 0;
+        var hitAuthor = false;
+        var bestExactTopic = false;
+        var bestTitle = false;
+        var bestTopic = false;
+        for (var a = 0; a < con.alts.length; a++) {
+          var alt = con.alts[a];
+          var w = (a === 0) ? 1 : 0.85; // exact query term beats a synonym, but only slightly
+          var rx = bookAltRegex(alt, !authorMode);
+          var s = 0;
+          if (rx.test(title)) { s += (authorMode ? 2 : 3) * (a === 0 ? 1 : 0.6); }
+          if (rx.test(author)) {
+            // Count an author hit only when every word of this alternative is in the author field.
+            var aw = alt.split(' ');
+            var allAw = true;
+            for (var ai = 0; ai < aw.length; ai++) { if (!bookAltRegex(aw[ai], false).test(author)) { allAw = false; break; } }
+            if (allAw) { s += authorMode ? 9 : 1.5; hitAuthor = true; }
+          }
+          if (rx.test(subj)) { s += (authorMode ? 1 : 5) * w; }
+          if (rx.test(shelf)) { s += (authorMode ? 1 : 4.5) * w; }
+          if (s > best) {
+            best = s;
+            bestTitle = rx.test(title);
+            bestTopic = rx.test(subj) || rx.test(shelf);
+            bestExactTopic = (a === 0) && bestTopic;
+          }
+        }
+        if (best > 0) {
+          matched++; score += best; if (hitAuthor) { authorMatched++; }
+          if (bestExactTopic) { exactTopicHits++; }
+          if (bestTitle && !bestTopic) { titleOnlyHits++; }
+        }
+      }
+      if (!matched) { continue; }
+      if (authorMode && authorMatched < concepts.length) {
+        // Asking for an author: books merely mentioning the name (or set in that city) rank far below.
+        score *= 0.2;
+      }
+      // Reward books that match more of the requested concepts (e.g. "sea" + "adventure").
+      score *= (matched / concepts.length) * (1 + 0.6 * (matched - 1));
+      if (authorMode && authorMatched === concepts.length) {
+        // The author's own books: rank them by popularity (a title naming the author adds little).
+        score = 12 + Math.min(score - 9 * concepts.length, 3) * 0.3;
+      }
+      if (phrase.length > 3 && title.indexOf(phrase) !== -1 && !authorMode) { score += 4; }
+      if (BOOK_LOWVALUE_TITLE_RE.test(title) || BOOK_LOWVALUE_SUBJECT_RE.test(subj)) { score *= 0.15; }
+      if (!authorMode) {
+        // A book whose catalog subjects/shelves carry the requested topic beats one that merely has the word in its title.
+        if (exactTopicHits > 0) { score *= 1.6; }
+        if (titleOnlyHits > 0 && exactTopicHits === 0) { score *= 0.7; }
+        // Topic word used as a person's name or place name ("A. R. Hope Moncrieff", "Cape of Good Hope", "Hope-Scott").
+        for (var nc = 0; nc < concepts.length; nc++) {
+          var nterm = concepts[nc].term;
+          if (bookAltRegex(nterm, true).test(author)) { score *= 0.25; break; }
+          var nameRx = BOOK_NAME_PATTERNS[nterm];
+          if (nameRx && (nameRx.test(title) || nameRx.test(subj))) { score *= 0.2; break; }
+        }
+        if (/\bsurvival of\b/.test(title + ' ' + subj) && /\bsurvival\b/.test(phrase)) { score *= 0.3; }
+      }
+      var dl = Number(bk[5]) || 0;
+      score *= Math.log10(dl + 10);
+      scored.push({ book: bk, score: score });
+    }
+    scored.sort(function (x, y) { return y.score - x.score || (y.book[5] - x.book[5]); });
+    var out = [];
+    var seenTitles = {};
+    for (var i = 0; i < scored.length && out.length < limit; i++) {
+      var sb = scored[i].book;
+      var tk = bookTitleKey(sb[1], sb[2]);
+      if (seenTitles[tk]) { continue; }
+      seenTitles[tk] = 1;
+      out.push({
+        id: sb[0], title: sb[1], author: sb[2], subjects: sb[3], shelves: sb[4], downloads: sb[5],
+        link: gutenbergBookLink(sb), score: Math.round(scored[i].score * 100) / 100
+      });
+    }
+    return out;
+  }
+
+  function gutenbergContextForPrompt(query, results) {
+    var lines = [];
+    if (results && results.length) {
+      lines.push('The user is asking for a book to read. Below are the best matches from the Project Gutenberg catalog in this Vault\'s Offline Encyclopedia, ranked by relevance and popularity. Recommend 3 to 5 of the best fits for the user\'s request. Use each book\'s exact Markdown link as written below, give the author, and briefly explain why each book fits what the user asked for. Do not recommend medical, first-aid, or survival guides, and do not invent links.');
+      for (var i = 0; i < results.length; i++) {
+        var r = results[i];
+        var about = [r.subjects, r.shelves].filter(Boolean).join('; ');
+        if (about.length > 220) { about = about.slice(0, 220).replace(/[;,][^;,]*$/, '') + '\u2026'; }
+        lines.push('- [' + String(r.title).replace(/[\[\]]/g, '') + '](' + r.link + ')' + (r.author ? ' — ' + r.author : '') + (about ? ' — ' + about : ''));
+      }
+    } else {
+      lines.push('The user is asking for a book to read. The Project Gutenberg catalog in this Vault\'s Offline Encyclopedia had no close match for this request. Suggest 3 to 5 well-known public-domain classics that fit the request, linking each with an Offline Encyclopedia search in the form [Title](/encyclopedia/?q=Title+AuthorLastName), and briefly explain why each fits. Do not recommend medical, first-aid, or survival guides, and do not invent other links.');
+    }
+    return lines.join('\n');
+  }
+  // ---------- end Project Gutenberg catalog search ----------
+
+  // ---------- Sally's joke stash (dry / nautical / outdoor / mechanic / dad jokes) ----------
+  // Joke requests are answered from this stash with the same thinking pause as the other canned replies,
+  // so the small local model never has to invent a joke (and Wikipedia never gets searched for "another joke").
+  var JOKE_RE = /^(?:(?:hi|hey|hello|sally|ok|okay)[,!.\s]+)?(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?(?:(?:try\s+)?(?:(?:tell|give|share|say)\s+(?:me\s+|us\s+)?|(?:me\s+|us\s+))?(?:me\s+|us\s+)?(?:another|a|an|one\s+more|some|your\s+best|a\s+good|a\s+funny)?\s*(?:dad\s+|funny\s+|good\s+|bad\s+|cheesy\s+|nautical\s+|pirate\s+)?(?:joke|pun|riddle)s?|(?:another|one\s+more|more|next)\s+(?:joke|pun|riddle)s?|(?:got|have|know|do\s+you\s+(?:have|know))\s+any\s+(?:good\s+|funny\s+|dad\s+)?(?:jokes|puns|riddles)|any\s+(?:good\s+|funny\s+)?(?:jokes|puns|riddles)|(?:make|can\s+you\s+make)\s+(?:me|us)\s+(?:laugh|smile)|(?:say|tell\s+me)\s+something\s+funny|something\s+funny(?!\s+to\s+read)|i\s+(?:need|want|could\s+use)\s+(?:a\s+(?:good\s+)?laugh|something\s+funny|a\s+joke)|joke|jokes|pun|riddle)(?:\s+(?:please|sally|for\s+me|today|now))*[\s!.,?]*$/i;
+  var JOKE_MENTION_RE = /\b(?:jokes?|puns?|riddles?|make\s+(?:me|us)\s+laugh|something\s+funny|humou?r|funny)\b/i;
+
+  var SALLY_JOKES = [
+    "Why did the sailor bring a ladder to the boat? He heard the captain say they were going to the high seas.",
+    "Why don't oysters share? Because they're shellfish.",
+    "I asked the lighthouse keeper if he ever got bored. He said, \"No, it's a revolving job, and the view keeps turning up.\"",
+    "Why did the bicycle fall over? It was two-tired.",
+    "What do you call a boat that's always cold? A brr-igantine.",
+    "Why did the mechanic quit his job? He just couldn't torque it anymore.",
+    "How does a penguin build its house? Igloos it together.",
+    "Why did the scarecrow win an award? He was outstanding in his field.",
+    "What's a pirate's favorite letter? You'd think it's the R, but it be the C.",
+    "Why did the coffee file a police report? It got mugged.",
+    "What did the ocean say to the shore? Nothing, it just waved.",
+    "Why don't mountains get cold in winter? They wear snow caps.",
+    "I used to be a banker, but I lost interest.",
+    "Why did the diesel engine go to therapy? It had too many compression issues.",
+    "What do you call a pile of cats? A meowntain.",
+    "Why did the tree go to the dentist? It needed a root canal.",
+    "How do you organize a space party? You planet.",
+    "Why did the tent go to the doctor? It was having too many camping pains.",
+    "What's the best thing about Switzerland? I don't know, but the flag is a big plus.",
+    "Why did the anchor break up with the rope? It felt too tied down.",
+    "I told my dog a joke about timber. He said, \"I'm stumped.\"",
+    "Why did the crab never share his tools? Because he was a little shellfish too.",
+    "What do you call a bear with no teeth? A gummy bear.",
+    "Why did the golfer bring two pairs of pants? In case he got a hole in one."
+  ];
+
+  var JOKE_REMINDER_FIRST = "Fair warning: I'm a small AI model living on a USB drive, so my jokes can only go so far. Here's one anyway:";
+  var JOKE_REMINDER_MORE = "Still a small model on a USB drive, but here's another:";
+  var JOKE_STATE_KEY = 'sally-joke-rotation';
+  var jokeMemoryState = null; // fallback when sessionStorage is unavailable
+
+  function loadJokeState() {
+    try {
+      var raw = sessionStorage.getItem(JOKE_STATE_KEY);
+      if (raw) { return JSON.parse(raw); }
+    } catch (e) {}
+    return jokeMemoryState;
+  }
+
+  function saveJokeState(state) {
+    jokeMemoryState = state;
+    try { sessionStorage.setItem(JOKE_STATE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function shuffledJokeOrder(avoidFirst) {
+    var order = [];
+    for (var i = 0; i < SALLY_JOKES.length; i++) { order.push(i); }
+    for (var j = order.length - 1; j > 0; j--) {
+      var k = Math.floor(Math.random() * (j + 1));
+      var tmp = order[j]; order[j] = order[k]; order[k] = tmp;
+    }
+    if (order.length > 1 && order[0] === avoidFirst) {
+      var t2 = order[0]; order[0] = order[1]; order[1] = t2;
+    }
+    return order;
+  }
+
+  function nextJokeReply() {
+    var state = loadJokeState();
+    if (!state || !Array.isArray(state.order) || state.order.length !== SALLY_JOKES.length || typeof state.pos !== 'number') {
+      state = { order: shuffledJokeOrder(-1), pos: 0, served: 0, last: -1 };
+    }
+    if (state.pos >= state.order.length) {
+      state.order = shuffledJokeOrder(state.last);
+      state.pos = 0;
+    }
+    var idx = state.order[state.pos];
+    state.pos++;
+    state.served = (state.served || 0) + 1;
+    state.last = idx;
+    saveJokeState(state);
+    var lead;
+    if (state.served === 1) {
+      lead = JOKE_REMINDER_FIRST;
+    } else if (state.served % 4 === 0) {
+      lead = JOKE_REMINDER_MORE;
+    } else {
+      lead = (state.served % 2 === 0) ? 'Here\'s another:' : 'How about this one:';
+    }
+    return lead + '\n\n' + SALLY_JOKES[idx];
+  }
+
+  function isJokeRequest(text) {
+    var t = String(text || '').trim();
+    if (!t) { return false; }
+    if (BOOK_RECOMMEND_RE.test(t) || BOOK_QUERY_RE.test(t)) { return false; }
+    return JOKE_RE.test(t);
+  }
+  // ---------- end Sally's joke stash ----------
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = input.value.trim();
+    if (!text || busy || switching) { return; }
+    input.value = '';
+    input.style.height = '';
+
+    var lastAssistant = history.length && history[history.length - 1].role === 'assistant'
+      ? history[history.length - 1].content : '';
+    var askedBlurb = lastAssistant.indexOf('Would you like to read her blurb?') !== -1;
+
+    function replyWithThinkingPause(userText, replyText) {
+      addMessage('user', userText);
+      history.push({ role: 'user', content: userText });
+      saveHistory();
+
+      var replyEl = addMessage('assistant', 'Thinking');
+      replyEl.classList.add('thinking');
+      replyEl.innerHTML = 'Thinking<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span>';
+      var stopped = false;
+      setBusy(true);
+
+      function finishCanned(finalText, save) {
+        if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+        setBusy(false);
+        replyEl.classList.remove('thinking');
+        replyEl.classList.add('reveal');
+        replyEl.innerHTML = renderMarkdown(finalText);
+        chat.scrollTop = chat.scrollHeight;
+        if (save && finalText) {
+          history.push({ role: 'assistant', content: finalText });
+          saveHistory();
+        }
+        input.focus();
+      }
+
+      stopBtn._onStop = function () {
+        stopped = true;
+        stopAll();
+        finishCanned('(Stopped.)', false);
+      };
+
+      var baseMs = replyText.length > 300 ? 1300 : 950;
+      var pauseMs = baseMs + Math.floor(Math.random() * 450);
+      revealTimer = setTimeout(function () {
+        if (stopped) { return; }
+        finishCanned(replyText, true);
+      }, pauseMs);
+    }
+
+    if (GEM_FARM_RE.test(text)) {
+      replyWithThinkingPause(text, GEM_FARM_REPLY);
+      return;
+    }
+
+    if (MELINDA_RE.test(text)) {
+      replyWithThinkingPause(text, MELINDA_REPLY);
+      return;
+    }
+
+    if (CREATOR_RE.test(text) || (askedBlurb && YES_BLURB_RE.test(text))) {
+      replyWithThinkingPause(text, AUTHOR_STATEMENT);
+      return;
+    }
+
+    if (BOOK_RECOMMEND_RE.test(text)) {
+      replyWithThinkingPause(text, BOOK_RECOMMEND_LIST);
+      return;
+    }
+
+    if (isJokeRequest(text)) {
+      replyWithThinkingPause(text, nextJokeReply());
+      return;
+    }
+
+    if (EXPORT_CHAT_RE.test(text)) {
+      addMessage('user', text);
+      var fname = downloadChatTranscript();
+      var enote = fname
+        ? 'Downloaded a text copy of this chat as `' + fname + '`.'
+        : 'There are no messages to export yet.';
+      addMessage('assistant', enote);
+      history.push({ role: 'user', content: text });
+      history.push({ role: 'assistant', content: enote });
+      saveHistory();
+      input.focus();
+      return;
+    }
+
+    if (SHOW_NOTES_RE.test(text)) {
+      addMessage('user', text);
+      var curNotes = loadSavedNotes();
+      var snote = curNotes.length
+        ? '**Saved chats I can reference (' + curNotes.length + '/' + MAX_NOTES + '):**\n\n' +
+          curNotes.map(function (n, i) { return (i + 1) + '. *' + n.date + '* — ' + n.summary; }).join('\n\n') +
+          '\n\nSay "clear saved chats" anytime to erase these.'
+        : 'I have no saved chats stored yet. Once we have a conversation you want me to remember, just ask me to "save this chat".';
+      addMessage('assistant', snote);
+      history.push({ role: 'user', content: text });
+      history.push({ role: 'assistant', content: snote });
+      saveHistory();
+      input.focus();
+      return;
+    }
+
+    if (CLEAR_NOTES_RE.test(text)) {
+      addMessage('user', text);
+      try { localStorage.removeItem(NOTES_KEY); } catch (e) {}
+      var cnote = 'Cleared all saved chat notes. I will start completely fresh.';
+      addMessage('assistant', cnote);
+      history.push({ role: 'user', content: text });
+      history.push({ role: 'assistant', content: cnote });
+      saveHistory();
+      input.focus();
+      return;
+    }
+
+    if (SAVE_CHAT_RE.test(text)) {
+      addMessage('user', text);
+      if (!history.length) {
+        var emptyNote = 'There is nothing to save yet—once we have a conversation going, ask me to save the chat and I will store a summary I can reference later.';
+        addMessage('assistant', emptyNote);
+        history.push({ role: 'user', content: text });
+        history.push({ role: 'assistant', content: emptyNote });
+        saveHistory();
+        input.focus();
+        return;
+      }
+      var snapshot = history.slice(-24);
+      var saveReplyEl = addMessage('assistant', 'Saving a summary of this chat so I can reference it later…');
+      saveReplyEl.classList.add('thinking');
+      controller = new AbortController();
+      setBusy(true);
+      stopBtn._onStop = function () {
+        stopAll();
+        setBusy(false);
+        saveReplyEl.classList.remove('thinking');
+        saveReplyEl.innerHTML = renderMarkdown('(Stopped—chat was not saved.)');
+      };
+      var sumPrompt = [
+        { role: 'system', content: 'Summarize the following conversation into 3 to 5 brief, factual bullet points (max 120 words total) capturing key facts, decisions, boat/equipment details, or advice so Sally can remember it in future chats. Plain text only.' },
+        { role: 'user', content: snapshot.map(function (m) { return (m.role === 'user' ? 'User: ' : 'Sally: ') + m.content; }).join('\n\n').slice(-6000) }
+      ];
+      fetch('/api/ai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'local', messages: sumPrompt, stream: false, temperature: 0.2 }),
+        signal: controller.signal
+      }).then(function (res) {
+        if (!res.ok) { throw new Error('HTTP ' + res.status); }
+        return res.json();
+      }).then(function (obj) {
+        var sum = (obj && obj.choices && obj.choices[0] && obj.choices[0].message && obj.choices[0].message.content) || '';
+        return sum.trim() || buildFallbackSummary(snapshot);
+      }).catch(function () {
+        return buildFallbackSummary(snapshot);
+      }).then(function (summaryText) {
+        controller = null;
+        setBusy(false);
+        var d = new Date();
+        var stamp = d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        var notes = loadSavedNotes();
+        notes.push({ date: stamp, summary: summaryText.slice(0, 700) });
+        storeSavedNotes(notes);
+        var doneText = 'Saved! I will remember these notes even if you click **Clear chat**:\n\n' + summaryText +
+          '\n\n*(Ask "show saved chats" or "clear saved chats" anytime, or "download this chat" for a `.txt` copy.)*';
+        saveReplyEl.classList.remove('thinking');
+        saveReplyEl.classList.add('reveal');
+        saveReplyEl.innerHTML = renderMarkdown(doneText);
+        chat.scrollTop = chat.scrollHeight;
+        history.push({ role: 'user', content: text });
+        history.push({ role: 'assistant', content: doneText });
+        saveHistory();
+        input.focus();
+      });
+      return;
+    }
+
+    addMessage('user', text);
+    history.push({ role: 'user', content: text });
+    saveHistory();
+
+    var replyEl = addMessage('assistant', 'Thinking');
+    replyEl.classList.add('thinking');
+    replyEl.innerHTML = 'Thinking<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span>';
+    var stopped = false;
+    var minDelayUntil = Date.now() + 600;
+
+    controller = new AbortController();
+    setBusy(true);
+
+    function finishReply(finalText, save, excerpts) {
+      if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+      controller = null;
+      setBusy(false);
+      replyEl.classList.remove('thinking');
+      replyEl.classList.add('reveal');
+      replyEl.innerHTML = renderMarkdown(finalText);
+      if (excerpts && excerpts.length && replyEl.parentNode) {
+        var srcBox = buildSourcesDetails(excerpts);
+        if (srcBox) { replyEl.parentNode.appendChild(srcBox); }
+      }
+      chat.scrollTop = chat.scrollHeight;
+      if (save && finalText) {
+        var entry = { role: 'assistant', content: finalText };
+        if (excerpts && excerpts.length) { entry.excerpts = excerpts; }
+        history.push(entry);
+        saveHistory();
+      }
+      input.focus();
+    }
+
+    stopBtn._onStop = function () {
+      stopped = true;
+      stopAll();
+      finishReply('(Stopped.)', false);
+    };
+
+    var isBookReq = BOOK_QUERY_RE.test(text);
+    // Book requests search the Project Gutenberg catalog instead of the survival/medical guides.
+    var matches = isBookReq ? [] : findVaultMatches(text);
+    Promise.all([
+      isBookReq ? Promise.resolve(null) : fetchGuideContext(text, controller.signal).catch(function () { return null; }),
+      isBookReq ? Promise.resolve(null) : fetchWikiContext(text, controller.signal).catch(function () { return null; }),
+      isBookReq ? loadGutenbergIndex().catch(function () { return null; }) : Promise.resolve(null)
+    ]).then(function (ctxPair) {
+    var combinedCtx = isBookReq ? { text: '', excerpts: [] } : combineContexts(ctxPair[0], ctxPair[1]);
+    var bookResults = isBookReq ? searchGutenbergCatalog(text, 10) : [];
+    if (stopped) { return; }
+    var turnPrompt = SYSTEM_PROMPT;
+    var savedNotes = loadSavedNotes();
+    if (savedNotes.length) {
+      turnPrompt += '\n\nSaved notes from earlier chats with this user (reference these when relevant):\n';
+      for (var ni = 0; ni < savedNotes.length; ni++) {
+        turnPrompt += '- [' + savedNotes[ni].date + '] ' + savedNotes[ni].summary + '\n';
+      }
+    }
+    if (matches.length) {
+      turnPrompt += '\n\nRelevant resources currently in this Vault for the user\'s question (link to any that genuinely help using these exact Markdown links):\n';
+      for (var mi = 0; mi < matches.length; mi++) {
+        turnPrompt += '- [' + matches[mi].title + '](' + matches[mi].url + ') — ' + matches[mi].desc + '\n';
+      }
+    }
+    if (combinedCtx && combinedCtx.text) {
+      turnPrompt += '\n\n' + combinedCtx.text;
+    }
+    if (isBookReq) {
+      turnPrompt += '\n\n' + gutenbergContextForPrompt(text, bookResults);
+    }
+    var msgs = [{ role: 'system', content: turnPrompt }].concat(history.slice(-12).map(function (m) { return { role: m.role, content: m.content }; }));
+
+    fetch('/api/ai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'local',
+        messages: msgs,
+        stream: false,
+        temperature: 0.6
+      }),
+      signal: controller.signal
+    }).then(function (res) {
+      if (!res.ok) { throw new Error('HTTP ' + res.status); }
+      return res.json();
+    }).then(function (obj) {
+      if (stopped) { return; }
+      var content = (obj && obj.choices && obj.choices[0] && obj.choices[0].message && obj.choices[0].message.content) || '';
+      content = content.trim();
+      var wait = Math.max(0, minDelayUntil - Date.now());
+      revealTimer = setTimeout(function () {
+        if (stopped) { return; }
+        finishReply(content || '(No response received.)', !!content, combinedCtx && combinedCtx.excerpts);
+      }, wait);
+    }).catch(function (err) {
+      if (stopped || (err && err.name === 'AbortError')) { return; }
+      finishReply('Could not reach Sally yet. If the Vault just started, give it 30–60 seconds to load the model and try again. (' + (err && err.message ? err.message : 'connection error') + ')', false);
+    });
+    });
+  });
+})();
+</script>
+</body>
+</html>

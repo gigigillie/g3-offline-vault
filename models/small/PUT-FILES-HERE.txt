@@ -1,0 +1,1 @@
+Put one Q4_K_M GGUF model here, such as Llama 3.2 3B Instruct (~2.0 GB). See README.md.

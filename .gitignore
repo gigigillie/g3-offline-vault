@@ -1,0 +1,24 @@
+# Large datasets — download these onto the thumb drive, do not commit them
+*.zim
+*.zim.part
+*.pmtiles
+*.gguf
+*.pdf
+
+# Runtime binaries
+bin/*/caddy
+bin/*/caddy.exe
+bin/*/kiwix-serve
+bin/*/kiwix-serve.exe
+bin/llamafile.exe
+
+# Generated map and assistant indexes
+maps/charts/ENC_ROOT/
+maps/places.tsv
+maps/addresses.bin
+assistant/gutenberg-index.json
+assistant/guide-index/
+
+# macOS metadata
+.DS_Store
+._*
