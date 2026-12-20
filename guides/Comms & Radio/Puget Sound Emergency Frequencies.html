@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puget Sound Emergency Frequencies — Offline Vault</title>
+<style>
+  :root {
+    --v-bg: #050805; --v-panel: #0a100c; --v-ink: #c8f5c8; --v-muted: #6f9a74;
+    --v-accent: #3dff7a; --v-line: #1c3a24; --v-warn: #e6c15a; --v-danger: #ff9f5a;
+    --v-input: #071009; --v-primary: #15281b; --v-track: #0f1f14;
+  }
+  body.night {
+    --v-bg: #141311; --v-panel: #1c1b18; --v-ink: #ddd9d0; --v-muted: #9e9a90;
+    --v-accent: #c8b89a; --v-line: #33302a; --v-warn: #e0b878; --v-danger: #e08a7e;
+    --v-input: #1c1b18; --v-primary: #c8b89a; --v-track: #24221d;
+    --v-toward: #c8b89a; --v-away: #e0b878;
+    --bg: #141311; --panel: #1c1b18; --ink: #ddd9d0; --muted: #9e9a90;
+    --accent: #c8b89a; --line: #33302a; --warn: #e0b878; --bad: #e08a7e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--v-bg); color: var(--v-ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--v-line); }
+  header h1 { font-size: 19px; margin: 0; color: var(--v-accent); letter-spacing: .3px; flex: 1 1 auto; }
+  a.home { color: var(--v-ink); text-decoration: none; border: 1px solid var(--v-line); padding: 6px 11px; border-radius: 8px; font-size: 13px; }
+  a.home:hover { border-color: var(--v-accent); color: var(--v-accent); }
+  button { cursor: pointer; border: 1px solid var(--v-line); background: var(--v-panel); color: var(--v-ink); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-family: inherit; }
+  button:hover { border-color: var(--v-accent); }
+  button.sel { border-color: var(--v-accent); color: var(--v-accent); }
+  .searchbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 18px 0; max-width: 1240px; }
+  .searchbar input { flex: 1 1 280px; background: var(--v-input); color: var(--v-ink); border: 1px solid var(--v-accent); border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 15px; }
+  .searchbar input:focus { outline: none; box-shadow: 0 0 0 2px var(--v-line); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; }
+  #count { color: var(--v-muted); font-size: 12.5px; padding: 6px 18px 0; }
+  main { padding: 10px 18px 10px; display: grid; grid-template-columns: 1fr; gap: 14px; max-width: 1240px; }
+  section.card { background: var(--v-panel); border: 1px solid var(--v-line); border-radius: 10px; padding: 14px 16px 16px; }
+  h2 { font-size: 15px; color: var(--v-accent); margin: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  p { margin: 6px 0; }
+  .sub { color: var(--v-muted); font-size: 12.5px; }
+  ul { margin: 6px 0 0 20px; padding: 0; }
+  li { margin: 4px 0; }
+  a { color: var(--v-accent); }
+  .tblwrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13.5px; }
+  th { text-align: left; color: var(--v-accent); font-size: 12.5px; padding: 5px 7px; border-bottom: 1px solid var(--v-line); white-space: nowrap; }
+  td { padding: 6px 7px; border-bottom: 1px solid var(--v-line); vertical-align: top; }
+  td.f { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; font-weight: 700; color: var(--v-accent); }
+  td.c { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+  tr.hidden, section.hidden { display: none; }
+  .callout { border: 1px solid var(--v-accent); border-radius: 10px; padding: 10px 14px; }
+  .callout b { color: var(--v-accent); }
+  .disclaimer { margin: 14px 18px 8px; padding: 10px 14px; border: 1px dashed var(--v-warn); border-radius: 10px; color: var(--v-warn); font-size: 13px; max-width: 1204px; }
+  footer.small { color: var(--v-muted); font-size: 12px; padding: 0 18px 20px; max-width: 1240px; }
+  @media print {
+    body, body.night { background: #fff; color: #000; --v-ink: #000; --v-muted: #333; --v-accent: #000; --v-line: #999; --v-panel: #fff; --v-warn: #000; --v-input: #fff; }
+    .searchbar, #lightBtn, #printBtn, #count { display: none; }
+    section.card { break-inside: avoid; margin-bottom: 10px; }
+    tr.hidden, section.hidden { display: table-row; }
+    section.hidden { display: block; }
+  }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="../../">← Vault home</a>
+  <h1>Puget Sound Emergency Frequencies</h1>
+  <button id="printBtn" type="button">🖨 Print</button>
+  <button id="lightBtn" type="button" data-light-toggle aria-pressed="false">Light Mode</button>
+</header>
+<div class="searchbar">
+  <input id="q" type="search" placeholder="Filter: try NOAA, USCG, VTS, Seattle, Tacoma, GMRS, ham, Tiger Mtn, KIRO…" autocomplete="off" aria-label="Filter frequencies">
+  <button id="clearBtn" type="button">Clear</button>
+  <div class="chips" id="chips">
+    <button type="button" data-q="NOAA">NOAA</button>
+    <button type="button" data-q="USCG">USCG</button>
+    <button type="button" data-q="VTS">VTS</button>
+    <button type="button" data-q="GMRS">GMRS</button>
+    <button type="button" data-q="ham">Ham</button>
+    <button type="button" data-q="broadcast">AM/FM</button>
+  </div>
+</div>
+<div id="count" aria-live="polite"></div>
+<main>
+  <section class="card callout" data-static="1">
+    <b>Life-threatening emergency on the water:</b> VHF Channel 16 (156.800 MHz) or call the Coast Guard. <b>On land:</b> call 911 if phones work. Radios are a backup — transmit only on services you are licensed or permitted to use (ham radio needs an FCC amateur license; GMRS needs an FCC GMRS license; FRS needs no license).
+  </section>
+
+  <section class="card" data-group="noaa">
+    <h2>NOAA Weather Radio (NWR) — standard channels</h2>
+    <p class="sub">Any NWR receiver can tune these seven channels. Channel numbers (WX1–WX7) follow the U.S. Coast Guard NavCen listing.</p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Channel</th><th>Frequency</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="c">WX1</td><td class="f">162.550 MHz</td><td>Standard NWR channel</td></tr>
+        <tr><td class="c">WX2</td><td class="f">162.400 MHz</td><td>Standard NWR channel</td></tr>
+        <tr><td class="c">WX3</td><td class="f">162.475 MHz</td><td>Standard NWR channel</td></tr>
+        <tr><td class="c">WX4</td><td class="f">162.425 MHz</td><td>Standard NWR channel</td></tr>
+        <tr><td class="c">WX5</td><td class="f">162.450 MHz</td><td>Standard NWR channel</td></tr>
+        <tr><td class="c">WX6</td><td class="f">162.500 MHz</td><td>Standard NWR channel</td></tr>
+        <tr><td class="c">WX7</td><td class="f">162.525 MHz</td><td>Standard NWR channel</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card" data-group="noaa">
+    <h2>NOAA Weather Radio — Puget Sound &amp; Western Washington transmitters</h2>
+    <p class="sub">From the NWS NWR station data (weather.gov/nwr), current as of Dec 18, 2026. All listed transmitters showed status NORMAL. Coverage lists the counties each transmitter is listed to serve.</p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Call sign</th><th>Station (site)</th><th>Frequency</th><th>Power</th><th>Listed coverage</th></tr></thead>
+      <tbody>
+        <tr><td class="c">KHB60</td><td>Seattle (Cougar Mtn.)</td><td class="f">162.550 MHz</td><td>102 W</td><td>King, Kitsap, Mason, Pierce, Snohomish counties</td></tr>
+        <tr><td class="c">WWG24</td><td>Puget Sound Marine (Port Townsend)</td><td class="f">162.425 MHz</td><td>90 W</td><td>Clallam, Island, Jefferson, Kitsap, San Juan, Skagit, Snohomish counties</td></tr>
+        <tr><td class="c">KIH36</td><td>Neah Bay (Bohokus Peak)</td><td class="f">162.550 MHz</td><td>303 W</td><td>Clallam, Jefferson counties</td></tr>
+        <tr><td class="c">WXM62</td><td>Capitol Peak (Olympia)</td><td class="f">162.475 MHz</td><td>284 W</td><td>Grays Harbor, Lewis, Mason, Pacific, Pierce, Thurston counties</td></tr>
+        <tr><td class="c">KAD93</td><td>H Street – Blaine Area</td><td class="f">162.525 MHz</td><td>124 W</td><td>San Juan, Whatcom counties (Bellingham area)</td></tr>
+        <tr><td class="c">KXI27</td><td>Forks (Clearwater)</td><td class="f">162.425 MHz</td><td>330 W</td><td>Clallam, Grays Harbor, Jefferson counties</td></tr>
+        <tr><td class="c">KEC91</td><td>Astoria (Naselle Ridge)</td><td class="f">162.400 MHz</td><td>297 W</td><td>Grays Harbor, Pacific, Wahkiakum counties (WA); Clatsop, Columbia (OR)</td></tr>
+        <tr><td class="c">WNG604</td><td>Davis Peak (Longview)</td><td class="f">162.525 MHz</td><td>85 W</td><td>Clark, Cowlitz counties (WA); Columbia (OR)</td></tr>
+        <tr><td class="c">WZ2502</td><td>Randle (Bennett Road)</td><td class="f">162.425 MHz</td><td>114 W</td><td>Lewis County</td></tr>
+        <tr><td class="c">WXN21</td><td>Cle Elum (Sky Meadows)</td><td class="f">162.400 MHz</td><td>40 W</td><td>Kittitas County</td></tr>
+        <tr><td class="c">KIG75</td><td>Yakima (Ahtanum Ridge)</td><td class="f">162.550 MHz</td><td>300 W</td><td>Kittitas, Yakima counties</td></tr>
+        <tr><td class="c">WWF56</td><td>Richland</td><td class="f">162.450 MHz</td><td>300 W</td><td>Adams, Benton, Franklin, Grant, Klickitat, Walla Walla, Yakima counties</td></tr>
+        <tr><td class="c">WXM48</td><td>Wenatchee (Birch Mtn)</td><td class="f">162.475 MHz</td><td>100 W</td><td>Chelan, Douglas, Grant, Kittitas counties</td></tr>
+        <tr><td class="c">WWF49</td><td>Okanogan (Tunk Mtn.)</td><td class="f">162.525 MHz</td><td>50 W</td><td>Chelan, Douglas, Ferry, Grant, Lincoln, Okanogan counties</td></tr>
+        <tr><td class="c">KZZ73</td><td>Dayton (Patit)</td><td class="f">162.525 MHz</td><td>300 W</td><td>Columbia, Garfield, Whitman counties</td></tr>
+        <tr><td class="c">WXL86</td><td>Spokane (Spokane Mtn.)</td><td class="f">162.400 MHz</td><td>100 W</td><td>Lincoln, Pend Oreille, Spokane, Stevens counties (WA); north Idaho</td></tr>
+        <tr><td class="c">WWH27</td><td>Plymouth (Sillusi Butte)</td><td class="f">162.425 MHz</td><td>100 W</td><td>Morrow, Umatilla counties (OR)</td></tr>
+        <tr><td class="c">KIG98</td><td>Portland (Goat Mtn., OR)</td><td class="f">162.550 MHz</td><td>330 W</td><td>Clark, Cowlitz, Skamania counties (WA)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card" data-group="vhf">
+    <h2>USCG &amp; Marine VHF — Puget Sound</h2>
+    <p class="sub">Channel uses from USCG Navigation Center "U.S. VHF Channel Information"; VTS sectors from the USCG VTS radio procedures page, the 2024 VTS Puget Sound User's Manual and Coast Pilot 10.</p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Channel</th><th>Frequency</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td class="c">16</td><td class="f">156.800 MHz</td><td><b>International distress, safety and calling.</b> USCG and most coast stations keep a listening watch.</td></tr>
+        <tr><td class="c">22A (1022)</td><td class="f">157.100 MHz</td><td>USCG liaison and Maritime Safety Information broadcasts (broadcasts are announced on Ch 16).</td></tr>
+        <tr><td class="c">09</td><td class="f">156.450 MHz</td><td>Boater calling — commercial and non-commercial.</td></tr>
+        <tr><td class="c">13</td><td class="f">156.650 MHz</td><td>Bridge-to-bridge navigation safety; ships over 20 m keep watch. Seattle Traffic's secondary/alternate VTS frequency; use for passing arrangements in U.S. waters.</td></tr>
+        <tr><td class="c">14</td><td class="f">156.700 MHz</td><td><b>VTS "Seattle Traffic"</b> — Puget Sound, Hood Canal and adjacent waters south of a line connecting Nodule Point and Bush Point in Admiralty Inlet, and south of a line drawn due east from the southern tip of Possession Point (Whidbey Island).</td></tr>
+        <tr><td class="c">05A (1005)</td><td class="f">156.250 MHz</td><td><b>VTS "Seattle Traffic"</b> — Strait of Juan de Fuca east of 124°40′ W, Strait of Georgia east of 122°52′ W, San Juan Islands, Rosario Strait, Bellingham Bay, Admiralty Inlet north of Nodule Point–Bush Point, and waters east of Whidbey Island north of Possession Point.</td></tr>
+        <tr><td class="c">06</td><td class="f">156.300 MHz</td><td>Intership safety.</td></tr>
+        <tr><td class="c">68</td><td class="f">156.425 MHz</td><td>Non-commercial (recreational).</td></tr>
+        <tr><td class="c">69</td><td class="f">156.475 MHz</td><td>Non-commercial (recreational).</td></tr>
+        <tr><td class="c">71</td><td class="f">156.575 MHz</td><td>Non-commercial (recreational).</td></tr>
+        <tr><td class="c">72</td><td class="f">156.625 MHz</td><td>Non-commercial, intership only (recreational).</td></tr>
+        <tr><td class="c">70</td><td class="f">156.525 MHz</td><td>Digital Selective Calling (DSC) only — voice not allowed. A DSC distress alert needs the radio's MMSI programmed and, ideally, GPS connected.</td></tr>
+        <tr><td class="c">11</td><td class="f">156.550 MHz</td><td>"Victoria Traffic" (Canadian VTS) — Strait of Georgia, Boundary Pass and northern Haro Strait (Canadian side).</td></tr>
+        <tr><td class="c">74</td><td class="f">156.725 MHz</td><td>"Prince Rupert Traffic" (Canadian VTS) — west of 124°40′ W off Vancouver Island.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sub">VTS Puget Sound phone (from the VTS User's Manual): Seattle Traffic (206) 217-6151/52. Newer radios may show 22A as 1022 and 05A as 1005.</p>
+  </section>
+
+  <section class="card" data-group="frs">
+    <h2>FRS / GMRS channels (FCC, 47 CFR 95)</h2>
+    <p class="sub">Frequencies from 47 CFR 95.563 (FRS) and 95.1763 (GMRS). FRS channels 1–22 are shared with GMRS.</p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Channel</th><th>Frequency</th><th>Type</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="c">1</td><td class="f">462.5625 MHz</td><td>FRS / GMRS interstitial</td><td></td></tr>
+        <tr><td class="c">2</td><td class="f">462.5875 MHz</td><td>FRS / GMRS interstitial</td><td></td></tr>
+        <tr><td class="c">3</td><td class="f">462.6125 MHz</td><td>FRS / GMRS interstitial</td><td></td></tr>
+        <tr><td class="c">4</td><td class="f">462.6375 MHz</td><td>FRS / GMRS interstitial</td><td></td></tr>
+        <tr><td class="c">5</td><td class="f">462.6625 MHz</td><td>FRS / GMRS interstitial</td><td></td></tr>
+        <tr><td class="c">6</td><td class="f">462.6875 MHz</td><td>FRS / GMRS interstitial</td><td></td></tr>
+        <tr><td class="c">7</td><td class="f">462.7125 MHz</td><td>FRS / GMRS interstitial</td><td></td></tr>
+        <tr><td class="c">8</td><td class="f">467.5625 MHz</td><td>FRS / GMRS interstitial</td><td>FRS limited to 0.5 W ERP on Ch 8–14</td></tr>
+        <tr><td class="c">9</td><td class="f">467.5875 MHz</td><td>FRS / GMRS interstitial</td><td>FRS limited to 0.5 W ERP on Ch 8–14</td></tr>
+        <tr><td class="c">10</td><td class="f">467.6125 MHz</td><td>FRS / GMRS interstitial</td><td>FRS limited to 0.5 W ERP on Ch 8–14</td></tr>
+        <tr><td class="c">11</td><td class="f">467.6375 MHz</td><td>FRS / GMRS interstitial</td><td>FRS limited to 0.5 W ERP on Ch 8–14</td></tr>
+        <tr><td class="c">12</td><td class="f">467.6625 MHz</td><td>FRS / GMRS interstitial</td><td>FRS limited to 0.5 W ERP on Ch 8–14</td></tr>
+        <tr><td class="c">13</td><td class="f">467.6875 MHz</td><td>FRS / GMRS interstitial</td><td>FRS limited to 0.5 W ERP on Ch 8–14</td></tr>
+        <tr><td class="c">14</td><td class="f">467.7125 MHz</td><td>FRS / GMRS interstitial</td><td>FRS limited to 0.5 W ERP on Ch 8–14</td></tr>
+        <tr><td class="c">15</td><td class="f">462.5500 MHz</td><td>FRS / GMRS main</td><td>GMRS repeater output channel</td></tr>
+        <tr><td class="c">16</td><td class="f">462.5750 MHz</td><td>FRS / GMRS main</td><td>GMRS repeater output channel</td></tr>
+        <tr><td class="c">17</td><td class="f">462.6000 MHz</td><td>FRS / GMRS main</td><td>GMRS repeater output channel</td></tr>
+        <tr><td class="c">18</td><td class="f">462.6250 MHz</td><td>FRS / GMRS main</td><td>GMRS repeater output channel</td></tr>
+        <tr><td class="c">19</td><td class="f">462.6500 MHz</td><td>FRS / GMRS main</td><td>GMRS repeater output channel</td></tr>
+        <tr><td class="c">20</td><td class="f">462.6750 MHz</td><td>FRS / GMRS main</td><td><b>Commonly used as a travel / emergency calling channel by convention</b> (often with 141.3 Hz tone). Not an FCC-designated emergency channel, and nobody is required to monitor it. FCC rules: any GMRS channel may be used for emergencies or traveler assistance, and emergency traffic has priority on all channels (47 CFR 95.1731).</td></tr>
+        <tr><td class="c">21</td><td class="f">462.7000 MHz</td><td>FRS / GMRS main</td><td>GMRS repeater output channel</td></tr>
+        <tr><td class="c">22</td><td class="f">462.7250 MHz</td><td>FRS / GMRS main</td><td>GMRS repeater output channel</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="sub">
+      <li><b>"Privacy codes" give no privacy.</b> CTCSS/DCS tones only mute other conversations on your own radio; anyone on the same channel with tones off can hear you. Treat FRS/GMRS as public.</li>
+      <li>To hear everyone on a channel (including emergencies), set the privacy/tone code to OFF (0).</li>
+      <li>GMRS repeater inputs are 5 MHz above the output (467.550–467.725 MHz main channels); repeater access tones vary by repeater owner.</li>
+    </ul>
+  </section>
+
+  <section class="card" data-group="ham">
+    <h2>Amateur (ham) radio — simplex &amp; Puget Sound repeaters</h2>
+    <p class="sub">Ham transmit needs an FCC amateur license; anyone may listen. Repeater data checked against the Western Washington Amateur Relay Association (WWARA) coordination list of Dec 18, 2026, the repeater owners' websites, King County ARES/RACES and the Puget Sound Repeater Roundabout (2026) list. Tone = CTCSS tone you transmit to open the repeater.</p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Name / call</th><th>Output</th><th>Offset / input</th><th>Tone</th><th>Location &amp; notes</th></tr></thead>
+      <tbody>
+        <tr><td>National 2 m simplex calling</td><td class="f">146.520 MHz</td><td class="c">simplex</td><td>—</td><td>ARRL national simplex calling frequency. Use for direct radio-to-radio contact.</td></tr>
+        <tr><td>National 70 cm simplex</td><td class="f">446.000 MHz</td><td class="c">simplex</td><td>—</td><td>ARRL national simplex frequency.</td></tr>
+        <tr><td>PSRG weekly simplex net</td><td class="f">146.560 MHz</td><td class="c">simplex</td><td>—</td><td>Puget Sound Repeater Group simplex net, Saturdays 8 PM.</td></tr>
+        <tr><td>WW7PSR — Puget Sound Repeater Group</td><td class="f">146.960 MHz</td><td class="c">−0.6 MHz (146.360)</td><td class="c">103.5 Hz</td><td>Seattle (Capitol Hill / voting system), wide coverage. Primary repeater for Seattle ACS.</td></tr>
+        <tr><td>K7LED — Mike &amp; Key ARC</td><td class="f">146.820 MHz</td><td class="c">−0.6 MHz (146.220)</td><td class="c">103.5 Hz</td><td>Tiger Mtn (Tiger Mountain) East (Issaquah).</td></tr>
+        <tr><td>K7NWS — Boeing Employees ARS</td><td class="f">145.330 MHz</td><td class="c">−0.6 MHz (144.730)</td><td class="c">179.9 Hz</td><td>Tiger Mtn (Tiger Mountain) West.</td></tr>
+        <tr><td>WW7STR — SeaTac Repeater Association</td><td class="f">147.080 MHz</td><td class="c">+0.6 MHz (147.680)</td><td class="c">110.9 Hz</td><td>Tiger Mtn (Tiger Mountain) East. King County ARES/RACES guard channel and Sunday 8 PM net. King County ARES lists a backup: W7DX 147.000 MHz (−0.6, 103.5 Hz), or 147.080 simplex if no repeater is available. Some sources show a 103.5 Hz tone on 147.080 (Cougar Mtn coordination) — try 103.5 if 110.9 doesn't open it.</td></tr>
+        <tr><td>W7DX — Western WA DX Club</td><td class="f">147.000 MHz</td><td class="c">−0.6 MHz (146.400)</td><td class="c">103.5 Hz</td><td>Redmond. King County ARES/RACES backup repeater.</td></tr>
+        <tr><td>KC7Z — Kitsap County ARC</td><td class="f">146.620 MHz</td><td class="c">−0.6 MHz (146.020)</td><td class="c">103.5 Hz</td><td>Gold Mountain West (west of Bremerton).</td></tr>
+        <tr><td>W7DK — Radio Club of Tacoma</td><td class="f">147.280 MHz</td><td class="c">+0.6 MHz (147.880)</td><td class="c">103.5 Hz</td><td>Central Tacoma.</td></tr>
+        <tr><td>W7DK — Radio Club of Tacoma</td><td class="f">145.210 MHz</td><td class="c">−0.6 MHz (144.610)</td><td class="c">141.3 Hz</td><td>North Tacoma / Pt. Defiance.</td></tr>
+        <tr><td>K7CPR — Capitol Peak Repeater Group</td><td class="f">145.470 MHz</td><td class="c">−0.6 MHz (144.870)</td><td class="c">100.0 Hz</td><td>Capitol Peak, SW of Olympia; wide south Sound coverage.</td></tr>
+        <tr><td>K7SKW — Mount Baker ARC</td><td class="f">146.740 MHz</td><td class="c">−0.6 MHz (146.140)</td><td class="c">103.5 Hz</td><td>Mt. Constitution, Orcas Island; San Juan Islands / north Sound.</td></tr>
+        <tr><td>K7SKW — Mount Baker ARC</td><td class="f">444.050 MHz</td><td class="c">+5 MHz (449.050)</td><td class="c">103.5 Hz</td><td>Mt. Constitution, Orcas Island.</td></tr>
+        <tr><td>W7ACS — Seattle ACS</td><td class="f">444.550 MHz</td><td class="c">+5 MHz (449.550)</td><td class="c">141.3 Hz</td><td>Seattle. Seattle Auxiliary Communications Service.</td></tr>
+        <tr><td>WW7MST — W. WA Medical Services Team</td><td class="f">146.900 MHz</td><td class="c">−0.6 MHz (146.300)</td><td class="c">103.5 Hz</td><td>Seattle; medical/hospital emergency communications team.</td></tr>
+        <tr><td>Washington State Emergency Net</td><td class="f">3.985 MHz LSB</td><td class="c">HF</td><td>—</td><td>HF net frequency listed by King County ARES/RACES (alternate 7.245 MHz LSB).</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card" data-group="broadcast">
+    <h2>Seattle / Puget Sound AM &amp; FM broadcast stations for news &amp; emergency information</h2>
+    <p class="sub">Frequencies and call signs checked against the FCC public inspection files and station websites (Dec 2026). EAS roles from the Washington State EAS monitoring assignments (WA Emergency Management, rev. 2021).</p>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Station</th><th>Frequency</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="c">KIRO (AM)</td><td class="f">710 kHz AM</td><td>Seattle. Washington State Primary Entry Point (PEP) for national EAS messages in the Central Puget Sound area. Currently carries sports programming ("Seattle Sports").</td></tr>
+        <tr><td class="c">KIRO-FM</td><td class="f">97.3 MHz FM</td><td>KIRO Newsradio — news/talk. Local Primary EAS station, Central Puget Sound.</td></tr>
+        <tr><td class="c">KNKX</td><td class="f">88.5 MHz FM</td><td>Public radio (jazz, blues &amp; NPR news), licensed to Tacoma. Local Primary EAS station, Central Puget Sound.</td></tr>
+        <tr><td class="c">KUOW</td><td class="f">94.9 MHz FM</td><td>Seattle NPR news station. Also 90.3 FM Bellingham, 1340 AM Tumwater.</td></tr>
+        <tr><td class="c">KNWN (AM)</td><td class="f">1000 kHz AM</td><td>Northwest Newsradio, formerly KOMO. News.</td></tr>
+        <tr><td class="c">KNWN-FM</td><td class="f">97.7 MHz FM</td><td>Northwest Newsradio, formerly KOMO (licensed to Oakville, WA; serves Seattle area).</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+<div class="disclaimer">Frequencies were checked against official/authoritative sources in December 2026, but repeaters and stations change. In a real emergency use VHF 16 (water) or 911 (land) first. Do not transmit on licensed services without the proper license, except that anyone may use any means to call for help in a true emergency where life or property is in danger.</div>
+<footer class="small">Offline Vault · works fully offline · sources: NOAA/NWS NWR station listing (weather.gov/nwr); USCG NavCen VHF channel information &amp; VTS radio procedures; USCG VTS Puget Sound User's Manual (2024); NOAA Coast Pilot 10; 47 CFR Part 95 (eCFR); ARRL band plan; WWARA repeater coordination data; psrg.org; King County ARES/RACES; kcarc.org; w7dk.org; mbarc.groups.io; repeaterroundabout.com; FCC public inspection files; WA EAS plan.</footer>
+
+<script>
+(function () {
+  'use strict';
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+
+  var q = document.getElementById('q');
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main section.card[data-group]'));
+  var rows = [];
+  sections.forEach(function (sec) {
+    var title = (sec.querySelector('h2') || {}).textContent || '';
+    Array.prototype.slice.call(sec.querySelectorAll('tbody tr')).forEach(function (tr) {
+      rows.push({ tr: tr, sec: sec, text: (title + ' ' + sec.getAttribute('data-group') + ' ' + tr.textContent).toLowerCase().replace(/\s+/g, ' ') });
+    });
+  });
+  var aliases = { 'uscg': ['uscg', 'coast guard', 'vhf', 'marine vhf'], 'vhf': ['vhf', 'marine vhf'], 'ham': ['ham', 'amateur'], 'broadcast': ['broadcast', 'news'], 'am/fm': ['broadcast'], 'wx': ['noaa'], 'weather': ['noaa'] };
+
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+
+  function rowMatches(text, query) {
+    var terms = norm(query).split(' ').filter(Boolean);
+    return terms.every(function (t) {
+      var opts = aliases[t] || [t];
+      return opts.some(function (o) {
+        if (o === 'ham') { return /(^|[^a-z])ham/.test(text); }
+        return text.indexOf(o) !== -1;
+      });
+    });
+  }
+
+  function applyFilter(query) {
+    var shown = 0;
+    rows.forEach(function (r) {
+      var ok = !norm(query) || rowMatches(r.text, query);
+      r.tr.classList.toggle('hidden', !ok);
+      if (ok) { shown++; }
+    });
+    sections.forEach(function (sec) {
+      var any = Array.prototype.slice.call(sec.querySelectorAll('tbody tr')).some(function (tr) { return !tr.classList.contains('hidden'); });
+      sec.classList.toggle('hidden', !any);
+    });
+    document.getElementById('count').textContent = norm(query) ? (shown + ' of ' + rows.length + ' entries match "' + query.trim() + '"') : (rows.length + ' entries');
+    Array.prototype.slice.call(document.querySelectorAll('#chips button')).forEach(function (b) { b.classList.toggle('sel', norm(b.getAttribute('data-q')) === norm(query) && !!norm(query)); });
+    return shown;
+  }
+
+  q.addEventListener('input', function () { applyFilter(q.value); });
+  document.getElementById('clearBtn').addEventListener('click', function () { q.value = ''; applyFilter(''); q.focus(); });
+  Array.prototype.slice.call(document.querySelectorAll('#chips button')).forEach(function (b) {
+    b.addEventListener('click', function () { q.value = b.getAttribute('data-q'); applyFilter(q.value); });
+  });
+  applyFilter('');
+  window.FreqFilter = { applyFilter: applyFilter, rowMatches: rowMatches, rows: rows };
+})();
+</script>
+</body>
+</html>

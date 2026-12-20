@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VHF Distress Card</title>
+<style>
+  body { font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width:760px; margin:24px auto; padding:0 20px; color:#111; }
+  h1 { font-size:26px; margin:0 0 4px; } h2 { font-size:19px; margin:22px 0 6px; border-bottom:2px solid #111; padding-bottom:3px; }
+  .ch { background:#b3261e; color:#fff; display:inline-block; padding:4px 12px; border-radius:6px; font-weight:700; font-size:18px; }
+  ol { padding-left:24px; } li { margin:4px 0; }
+  .say { font-family:ui-monospace, Menlo, Consolas, monospace; background:#f3f3f3; padding:1px 5px; border-radius:4px; }
+  .box { border:2px solid #111; border-radius:8px; padding:10px 14px; margin-top:10px; }
+  .fill { display:inline-block; min-width:220px; border-bottom:1px solid #111; }
+  .small { font-size:13px; color:#444; }
+  @media print { body { margin:0; font-size:13px; } h2 { margin-top:12px; } .noprint { display:none; } }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<p class="noprint small" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;"><a href="../../" style="color:#111;text-decoration:none;border:1px solid #999;padding:4px 10px;border-radius:6px;font-weight:600;">← Vault home</a> <span>Print this and keep a copy at the helm (File → Print).</span></p>
+<h1>VHF Distress Card</h1>
+<span class="ch">Channel 16 (156.8 MHz)</span>
+
+<div class="box">
+  Boat name: <span class="fill">&nbsp;</span><br>
+  Call sign / MMSI: <span class="fill">&nbsp;</span><br>
+  Description (length, type, hull color): <span class="fill">&nbsp;</span>
+</div>
+
+<h2>1. DSC radio: press the red DISTRESS button first</h2>
+<p>Lift the cover and <b>press and hold for about 5 seconds</b>, until the radio confirms. If the radio has an MMSI programmed and a GPS connection, this sends your identity and position automatically. Then make the voice call below on channel 16.</p>
+
+<h2>2. MAYDAY: life or boat in grave and immediate danger</h2>
+<p>Speak slowly and clearly:</p>
+<ol>
+  <li><span class="say">MAYDAY, MAYDAY, MAYDAY</span></li>
+  <li><span class="say">This is [boat name], [boat name], [boat name]</span>, and your call sign or MMSI</li>
+  <li><span class="say">MAYDAY [boat name]</span></li>
+  <li><b>Position:</b> latitude and longitude, or bearing and distance from a known landmark</li>
+  <li><b>What's wrong:</b> taking on water, fire, person overboard, aground…</li>
+  <li><b>Help needed:</b> <span class="say">I require immediate assistance</span></li>
+  <li><b>Number of people aboard</b>, and any injuries</li>
+  <li><b>Boat description:</b> length, type, hull color</li>
+  <li>Anything else, such as <span class="say">wearing life jackets</span> or <span class="say">abandoning to life raft</span></li>
+  <li><span class="say">OVER</span>, then release the button and listen</li>
+</ol>
+<p>No answer? Wait a short time and repeat. Keep repeating your position.</p>
+
+<h2>3. PAN-PAN: urgent, but no immediate danger to life</h2>
+<p>Examples: engine failure drifting toward rocks, a medical problem that isn't life-threatening, a disabled boat.<br>
+Say <span class="say">PAN-PAN, PAN-PAN, PAN-PAN</span>, then the same details as above.</p>
+
+<h2>4. SECURITÉ: safety information for other boats</h2>
+<p>Examples: a hazard to navigation, a large log, a buoy out of place. Say <span class="say">SECURITÉ</span> three times, then the details.</p>
+
+<h2>Also</h2>
+<ul>
+  <li>If you have cell signal, <b>call 911</b> as well.</li>
+  <li>NOAA weather on VHF: the <b>WX</b> channels.</li>
+  <li>Everyone in life jackets before things get worse, not after.</li>
+</ul>
+<p class="small">Reference only. Follow current US Coast Guard guidance and take a boating safety course. Procedures from standard USCG / ITU marine radio practice.</p>
+</body>
+</html>

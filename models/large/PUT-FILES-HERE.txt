@@ -1,0 +1,1 @@
+Put one Q4_K_M GGUF model here, such as Qwen3 4B Instruct (~2.5 GB). See README.md.

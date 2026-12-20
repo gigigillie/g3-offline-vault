@@ -1,0 +1,626 @@
+/* ==========================================================================
+   G^3 Offline Vault — Dad Mode (large text, WCAG AAA high-contrast skin)
+   Everything below only applies when <html> has class "dad", except the
+   .dad-toggle button itself, which is styled to match each page's header.
+   State: localStorage "vault-dad-mode" (see /system/dad-mode.js).
+   ========================================================================== */
+
+/* ---------- The Dad Mode button (visible in normal CRT mode too) ---------- */
+.dad-toggle {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #c8f5c8;
+  background: #0a100c;
+  border: 1px solid #3dff7a;
+  padding: 7px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 0;
+}
+.dad-toggle:hover { background: #122417; color: #3dff7a; }
+.dad-toggle:focus-visible { outline: 2px solid #3dff7a; outline-offset: 2px; }
+.dad-toggle[aria-pressed="true"] { background: #15281b; color: #3dff7a; }
+body.night .dad-toggle { color: #ddd9d0; background: #1c1b18; border-color: #6b6354; }
+body.night .dad-toggle:hover, body.night .dad-toggle[aria-pressed="true"] { background: #2a2721; color: #f0e8d8; border-color: #c8b89a; }
+body.night .dad-toggle:focus-visible { outline-color: #c8b89a; }
+
+/* Home: pinned to the top-right corner of the screen */
+.dad-toggle-home { position: absolute; top: 18px; right: 18px; z-index: 20; font-size: 14px; padding: 9px 16px; }
+/* Maps: sits inside the Street Maps / Nautical Charts switcher, so it can never
+   cover the MapLibre zoom/compass controls, the search box or chart controls */
+#switcher .dad-toggle-maps {
+  align-self: center; margin-left: 4px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  border-radius: 7px; padding: 7px 12px;
+  border: 1px solid #3dff7a; background: #15281b; color: #c8f5c8;
+}
+body.night #switcher .dad-toggle-maps { border-color: #ff4040; background: #1a0505; color: #ff8a8a; }
+html.dad #switcher .dad-toggle-maps { min-height: 44px; }
+html.dad #switcher .dad-toggle-maps[aria-pressed="true"] { background: var(--dad-accent) !important; color: var(--dad-accent-ink) !important; border: 2px solid var(--dad-accent) !important; }
+@media (max-width: 640px) {
+  .dad-toggle-home { position: static; display: block; margin: 0 0 12px auto; }
+  #switcher { flex-wrap: wrap; justify-content: center; max-width: calc(100% - 16px); }
+}
+
+
+/* ---------- Home top-right button group (Light Mode + Dad Mode) ---------- */
+.home-toggles {
+  position: absolute; top: 18px; right: 18px; z-index: 20;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.home-toggles .dad-toggle {
+  position: static; font-size: 14px; padding: 9px 16px;
+}
+@media (max-width: 640px) {
+  .home-toggles { position: static; justify-content: flex-end; padding: 14px 24px 0; }
+}
+
+/* ==========================================================================
+   Light Mode — crisp daylight version of the default G^3 terminal aesthetic
+   High-contrast charcoal ink on warm off-white paper with deep forest-green accents.
+   Only applies when <html> has class "light" and NOT "dad" (Dad Mode stays unchanged).
+   ========================================================================== */
+html.light:not(.dad) {
+  --bg: #f3f4f0;
+  --panel: #ffffff;
+  --ink: #141a15;
+  --muted: #424d44;
+  --accent: #0d5c2b;
+  --line: #c7d1c9;
+  --warn: #854d0e;
+  --bad: #b91c1c;
+  --user-bg: #e7efe9;
+  --hover: #edf3ee;
+  --glow: transparent;
+  --scan: rgba(13, 92, 43, .022);
+
+  /* Interactive guide card palette variables */
+  --v-bg: #f3f4f0;
+  --v-panel: #ffffff;
+  --v-ink: #141a15;
+  --v-muted: #424d44;
+  --v-accent: #0d5c2b;
+  --v-line: #c7d1c9;
+  --v-warn: #854d0e;
+  --v-danger: #b91c1c;
+  --v-track: #e6ece7;
+  --v-input: #ffffff;
+}
+
+html.light:not(.dad),
+html.light:not(.dad) body {
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+html.light:not(.dad) body {
+  background-image:
+    radial-gradient(1200px 420px at 50% -10%, rgba(13, 92, 43, .05), transparent 60%),
+    repeating-linear-gradient(to bottom, rgba(20, 26, 21, .018) 0 1px, transparent 1px 4px);
+}
+
+html.light:not(.dad) h1 {
+  color: var(--accent);
+  text-shadow: none;
+}
+
+html.light:not(.dad) a.tile {
+  box-shadow: 0 1px 2px rgba(20, 26, 21, .05);
+}
+html.light:not(.dad) a.tile:hover,
+html.light:not(.dad) a.tile:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 2px 10px rgba(13, 92, 43, .12);
+}
+
+html.light:not(.dad) .banner {
+  background: #fef9e7;
+  border-color: #b4821a;
+  color: #6b4500;
+}
+
+html.light:not(.dad) .dot { background: #9aa69c; }
+html.light:not(.dad) .up .dot { background: #15803d; box-shadow: none; }
+html.light:not(.dad) .down .txt { color: #b91c1c; }
+html.light:not(.dad) footer { color: #566358; }
+
+html.light:not(.dad) .dad-toggle {
+  color: #141a15;
+  background: #ffffff;
+  border-color: #0d5c2b;
+}
+html.light:not(.dad) .dad-toggle:hover,
+html.light:not(.dad) .dad-toggle[aria-pressed="true"] {
+  background: #e7efe9;
+  color: #0a4721;
+  border-color: #0a4721;
+}
+html.light:not(.dad) .dad-toggle:focus-visible {
+  outline-color: #0d5c2b;
+}
+
+html.light:not(.dad) a.btn,
+html.light:not(.dad) button.btn,
+html.light:not(.dad) select.btn,
+html.light:not(.dad) textarea,
+html.light:not(.dad) input[type="text"],
+html.light:not(.dad) input[type="search"],
+html.light:not(.dad) input[type="number"],
+html.light:not(.dad) input[type="date"],
+html.light:not(.dad) input[type="time"] {
+  background: #ffffff;
+  color: var(--ink);
+  border-color: var(--line);
+}
+html.light:not(.dad) a.btn:hover,
+html.light:not(.dad) button.btn:hover,
+html.light:not(.dad) select.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #f0f5f1;
+}
+html.light:not(.dad) button.primary {
+  background: #0d5c2b;
+  color: #ffffff;
+  border-color: #0d5c2b;
+}
+html.light:not(.dad) button.primary:hover {
+  background: #0a4721;
+  color: #ffffff;
+  border-color: #0a4721;
+}
+html.light:not(.dad) select.btn option {
+  background: #ffffff;
+  color: var(--ink);
+}
+html.light:not(.dad) .msg.assistant .body code,
+html.light:not(.dad) .msg.assistant .body pre,
+html.light:not(.dad) .source-item {
+  background: #f4f6f4;
+}
+html.light:not(.dad) .result-banner {
+  background: rgba(13, 92, 43, .06);
+}
+
+/* ==========================================================================
+   Dad Mode skin
+   ========================================================================== */
+html.dad {
+  --dad-bg: #f6f6f2;
+  --dad-surface: #ffffff;
+  --dad-ink: #111827;
+  --dad-muted: #374151;
+  --dad-strong-border: #1f2937;
+  --dad-border: #6b7280;
+  --dad-line: #9ca3af;
+  --dad-accent: #0b5394;
+  --dad-accent-hover: #073763;
+  --dad-accent-ink: #ffffff;
+  --dad-user: #e8f1fa;
+  --dad-track: #f3f4f6;
+  --dad-danger: #991b1b;
+  --dad-danger-bg: #fef2f2;
+  --dad-danger-border: #b91c1c;
+  --dad-warn: #7c2d12;
+  --dad-warn-bg: #fff7ed;
+  --dad-warn-border: #9a3412;
+  --dad-ok: #14532d;
+  --dad-ok-bg: #f0fdf4;
+  --dad-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dad-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Re-map every page's own palette variables */
+  --bg: var(--dad-bg); --panel: var(--dad-surface); --ink: var(--dad-ink); --muted: var(--dad-muted);
+  --accent: var(--dad-accent); --line: var(--dad-line); --warn: var(--dad-warn); --bad: var(--dad-danger);
+  --user-bg: var(--dad-user); --hover: var(--dad-user); --glow: transparent; --scan: transparent; --shadow: transparent;
+  --v-bg: var(--dad-bg); --v-panel: var(--dad-surface); --v-ink: var(--dad-ink); --v-muted: var(--dad-muted);
+  --v-accent: var(--dad-accent); --v-line: var(--dad-line); --v-warn: var(--dad-warn); --v-danger: var(--dad-danger);
+  --v-input: var(--dad-surface); --v-primary: var(--dad-accent); --v-track: var(--dad-track);
+  --v-toward: var(--dad-accent); --v-away: var(--dad-warn-border);
+
+  background: var(--dad-bg) !important;
+  color-scheme: light;
+}
+
+/* Dad Mode + Night Mode: high-contrast WCAG AAA dark slate palette (keeps large text & big targets) */
+html.dad.dad-night,
+html.dad.dad-night,
+html.dad body.night {
+  --dad-bg: #111418;
+  --dad-surface: #1b2129;
+  --dad-ink: #f3f4f6;
+  --dad-muted: #cbd5e1;
+  --dad-strong-border: #94a3b8;
+  --dad-border: #64748b;
+  --dad-line: #475569;
+  --dad-accent: #7dd3fc;
+  --dad-accent-hover: #bae6fd;
+  --dad-accent-ink: #0b1220;
+  --dad-user: #1e3a5f;
+  --dad-track: #242c37;
+  --dad-danger: #fca5a5;
+  --dad-danger-bg: #3b1219;
+  --dad-danger-border: #f87171;
+  --dad-warn: #fdba74;
+  --dad-warn-bg: #3b240b;
+  --dad-warn-border: #fb923c;
+  --dad-ok: #86efac;
+  --dad-ok-bg: #0f2e1d;
+
+  --bg: var(--dad-bg); --panel: var(--dad-surface); --ink: var(--dad-ink); --muted: var(--dad-muted);
+  --accent: var(--dad-accent); --line: var(--dad-line); --warn: var(--dad-warn); --bad: var(--dad-danger);
+  --user-bg: var(--dad-user); --hover: var(--dad-user); --glow: transparent; --scan: transparent; --shadow: transparent;
+  --v-bg: var(--dad-bg); --v-panel: var(--dad-surface); --v-ink: var(--dad-ink); --v-muted: var(--dad-muted);
+  --v-accent: var(--dad-accent); --v-line: var(--dad-line); --v-warn: var(--dad-warn); --v-danger: var(--dad-danger);
+  --v-input: var(--dad-surface); --v-primary: var(--dad-accent); --v-track: var(--dad-track);
+  --v-toward: var(--dad-accent); --v-away: var(--dad-warn-border);
+
+  background: var(--dad-bg) !important;
+  color-scheme: dark;
+}
+
+html.dad body,
+html.dad.dad-night,
+html.dad body.night {
+  background: var(--dad-bg) !important;
+  background-image: none !important;
+  color: var(--dad-ink) !important;
+  font-family: var(--dad-font) !important;
+  font-size: 19px !important;
+  line-height: 1.6 !important;
+  text-shadow: none !important;
+}
+
+/* Sans-serif everywhere except real code blocks */
+html.dad body *:not(code):not(pre):not(code *):not(pre *) { font-family: var(--dad-font) !important; }
+html.dad code, html.dad pre, html.dad kbd, html.dad samp,
+html.dad code *, html.dad pre * { font-family: var(--dad-mono) !important; }
+
+/* Keyboard focus */
+html.dad :focus-visible,
+html.dad a:focus, html.dad button:focus, html.dad input:focus,
+html.dad select:focus, html.dad textarea:focus, html.dad summary:focus {
+  outline: 3px solid var(--dad-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Headings */
+html.dad h1, html.dad h2, html.dad h3, html.dad h4, html.dad legend {
+  text-shadow: none !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+html.dad h1 { font-size: 32px !important; font-weight: 800 !important; color: var(--dad-ink) !important; line-height: 1.25 !important; }
+html.dad h2 { font-size: 24px !important; font-weight: 700 !important; color: var(--dad-accent) !important; line-height: 1.3 !important; }
+html.dad h3 { font-size: 21px !important; font-weight: 700 !important; color: var(--dad-ink) !important; line-height: 1.35 !important; }
+html.dad h1::after { content: none !important; animation: none !important; }
+html.dad h2::before, html.dad h3::before { content: none !important; }
+
+/* Links */
+html.dad a { color: var(--dad-accent); }
+html.dad p a, html.dad li a, html.dad td a, html.dad .msg a, html.dad footer a,
+html.dad .source-item a, html.dad section a:not(.tile):not(.btn):not(.home) {
+  color: var(--dad-accent) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+html.dad a:hover { color: var(--dad-accent-hover) !important; }
+
+/* Generic controls */
+html.dad button,
+html.dad select,
+html.dad input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html.dad textarea {
+  font-size: 18px !important;
+  min-height: 44px;
+  color: var(--dad-ink);
+}
+html.dad button, html.dad select { font-weight: 600 !important; cursor: pointer; }
+html.dad input::placeholder, html.dad textarea::placeholder { color: var(--dad-muted) !important; opacity: 1 !important; }
+html.dad input[type=checkbox], html.dad input[type=radio] { width: 24px !important; height: 24px !important; accent-color: var(--dad-accent); }
+html.dad button:disabled, html.dad select:disabled { opacity: .6 !important; }
+
+/* Secondary buttons: white with a strong dark border */
+html.dad button:not(.primary):not(.dad-toggle):not(.active):not(.sel):not(.on),
+html.dad a.btn, html.dad a.home {
+  background: var(--dad-surface) !important;
+  color: var(--dad-ink) !important;
+  border: 2px solid var(--dad-strong-border) !important;
+  border-radius: 8px !important;
+  padding: 8px 16px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+}
+html.dad button:not(.primary):not(.dad-toggle):hover,
+html.dad a.btn:hover, html.dad a.home:hover {
+  background: var(--dad-user) !important;
+  border-color: var(--dad-accent) !important;
+  color: var(--dad-accent-hover) !important;
+}
+/* Primary / active buttons: solid blue with white bold text */
+html.dad button.primary,
+html.dad button.active,
+html.dad button.sel,
+html.dad button.on,
+html.dad .tab.active {
+  background: var(--dad-accent) !important;
+  color: var(--dad-accent-ink) !important;
+  border: 2px solid var(--dad-accent) !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+html.dad button.primary:hover { background: var(--dad-accent-hover) !important; border-color: var(--dad-accent-hover) !important; }
+html.dad option { background: var(--dad-surface) !important; color: var(--dad-ink) !important; }
+
+html.dad select, html.dad input:not([type=checkbox]):not([type=radio]):not([type=range]), html.dad textarea {
+  background: var(--dad-surface) !important;
+  color: var(--dad-ink) !important;
+  border: 2px solid var(--dad-border) !important;
+  border-radius: 8px !important;
+  padding: 8px 12px !important;
+}
+
+/* The Dad Mode button in Dad Mode */
+html.dad .dad-toggle {
+  background: var(--dad-surface) !important;
+  color: var(--dad-ink) !important;
+  border: 2px solid var(--dad-strong-border) !important;
+  border-radius: 8px !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  min-height: 44px;
+  padding: 8px 16px !important;
+  box-shadow: none !important;
+}
+html.dad .dad-toggle[aria-pressed="true"] {
+  background: var(--dad-accent) !important;
+  color: var(--dad-accent-ink) !important;
+  border-color: var(--dad-accent) !important;
+}
+html.dad .dad-toggle:hover { background: var(--dad-user) !important; color: var(--dad-accent-hover) !important; border-color: var(--dad-accent) !important; }
+html.dad .dad-toggle[aria-pressed="true"]:hover { background: var(--dad-accent-hover) !important; color: var(--dad-accent-ink) !important; }
+
+/* Tables */
+html.dad table { font-size: 18px !important; }
+html.dad th { font-size: 17px !important; color: var(--dad-ink) !important; font-weight: 700 !important; letter-spacing: normal !important; text-transform: none !important; padding: 10px 12px !important; border-bottom: 2px solid var(--dad-border) !important; }
+html.dad td { font-size: 18px !important; color: var(--dad-ink) !important; padding: 10px 12px !important; border-bottom: 1px solid var(--dad-line) !important; }
+html.dad .sub, html.dad .hint, html.dad .dim, html.dad .meta, html.dad small,
+html.dad footer, html.dad .small, html.dad label { color: var(--dad-muted) !important; }
+html.dad .sub, html.dad .hint, html.dad label, html.dad small, html.dad footer.small { font-size: 17px !important; }
+html.dad label { font-weight: 600; }
+
+/* ---------------------------------------------------------------------- */
+/* Home screen (index.html)                                                */
+/* ---------------------------------------------------------------------- */
+html.dad header .prompt, html.dad .prompt { color: var(--dad-muted) !important; font-size: 17px !important; }
+html.dad .prompt b { color: var(--dad-accent) !important; }
+html.dad .grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important; gap: 20px !important; }
+html.dad a.tile {
+  background: var(--dad-surface) !important;
+  border: 2px solid var(--dad-border) !important;
+  border-radius: 12px !important;
+  padding: 22px 22px 20px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08) !important;
+  color: var(--dad-ink) !important;
+}
+html.dad a.tile:hover { border-color: var(--dad-accent) !important; background: var(--dad-user) !important; box-shadow: 0 2px 8px rgba(0,0,0,.12) !important; }
+html.dad a.tile:focus-visible { border-color: var(--dad-accent) !important; }
+html.dad a.tile.off { opacity: 1 !important; background: var(--dad-track) !important; }
+html.dad .tile .icon { color: var(--dad-muted) !important; font-size: 17px !important; letter-spacing: normal !important; font-weight: 700; }
+html.dad .tile h2 { font-size: 26px !important; color: var(--dad-accent) !important; text-decoration: underline; text-underline-offset: 3px; }
+html.dad .tile h2::before { content: none !important; }
+html.dad .tile p { color: var(--dad-ink) !important; font-size: 19px !important; line-height: 1.55 !important; }
+html.dad .status { font-size: 18px !important; letter-spacing: normal !important; color: var(--dad-muted) !important; margin-top: 16px !important; }
+html.dad .dot { width: 12px !important; height: 12px !important; border-radius: 50%; box-shadow: none !important; }
+html.dad .up .txt { color: var(--dad-ok) !important; font-weight: 700; }
+html.dad .up .dot { background: var(--dad-ok) !important; }
+html.dad .wait .txt { color: var(--dad-warn) !important; font-weight: 700; }
+html.dad .wait .dot { background: var(--dad-warn) !important; }
+html.dad .down .txt { color: var(--dad-danger) !important; font-weight: 700; }
+html.dad .down .dot { background: var(--dad-danger) !important; }
+html.dad .banner {
+  background: var(--dad-warn-bg) !important; border: 2px solid var(--dad-warn-border) !important; color: var(--dad-warn) !important;
+  border-radius: 10px; font-size: 19px !important;
+}
+html.dad section.tips { background: var(--dad-surface) !important; border: 2px solid var(--dad-border) !important; border-radius: 12px !important; padding: 20px 22px !important; }
+html.dad section.tips h3 { font-size: 22px !important; color: var(--dad-ink) !important; }
+html.dad section.tips h3::before { content: none !important; }
+html.dad section.tips ul { color: var(--dad-ink) !important; font-size: 19px !important; }
+html.dad section.tips li { margin: 6px 0; }
+html.dad footer { color: var(--dad-muted) !important; font-size: 16px !important; }
+
+/* ---------------------------------------------------------------------- */
+/* Sally (assistant/index.html)                                            */
+/* ---------------------------------------------------------------------- */
+html.dad header { background-color: var(--dad-surface); border-color: var(--dad-line); }
+html.dad header h1 { color: var(--dad-ink) !important; }
+html.dad .badge { color: var(--dad-muted) !important; border: 2px solid var(--dad-border) !important; border-radius: 8px; font-size: 16px !important; padding: 6px 10px !important; background: var(--dad-surface); }
+html.dad .badge.switching, html.dad .badge.err { color: var(--dad-warn) !important; border-color: var(--dad-warn-border) !important; background: var(--dad-warn-bg); }
+html.dad select.btn { max-width: 320px !important; font-size: 18px !important; }
+html.dad #chat { gap: 16px !important; }
+html.dad .msg {
+  background: var(--dad-surface) !important;
+  border: 2px solid var(--dad-border) !important;
+  border-radius: 12px !important;
+  color: var(--dad-ink) !important;
+  font-size: 20px !important;
+  line-height: 1.6 !important;
+  padding: 14px 18px !important;
+}
+html.dad .msg.user { background: var(--dad-user) !important; border-color: var(--dad-accent) !important; }
+html.dad .msg .role { font-size: 15px !important; letter-spacing: .04em !important; color: var(--dad-muted) !important; font-weight: 700; }
+html.dad .msg.assistant .role { color: var(--dad-accent) !important; }
+html.dad .msg .body.thinking { color: var(--dad-muted) !important; }
+html.dad .msg.assistant .body h1, html.dad .msg.assistant .body h2,
+html.dad .msg.assistant .body h3, html.dad .msg.assistant .body h4 { font-size: 1.1em !important; color: var(--dad-accent) !important; }
+html.dad .msg.assistant .body strong { color: var(--dad-ink) !important; }
+html.dad .msg.assistant .body code, html.dad .msg.assistant .body pre { background: var(--dad-track) !important; border: 1px solid var(--dad-line) !important; color: var(--dad-ink) !important; font-size: 17px !important; }
+html.dad .msg.assistant .body a { color: var(--dad-accent) !important; text-decoration: underline !important; }
+html.dad .msg.assistant .body a:hover { background: var(--dad-user) !important; color: var(--dad-accent-hover) !important; }
+html.dad details.source-box { font-size: 18px !important; color: var(--dad-muted) !important; border-top: 2px solid var(--dad-line) !important; }
+html.dad details.source-box summary { color: var(--dad-accent) !important; font-weight: 700; letter-spacing: normal !important; padding: 8px 0; min-height: 44px; text-decoration: underline; }
+html.dad details.source-box summary:hover, html.dad details.source-box[open] summary { color: var(--dad-accent-hover) !important; }
+html.dad .source-item { background: var(--dad-track) !important; border: 2px solid var(--dad-line) !important; border-radius: 8px; color: var(--dad-ink) !important; padding: 12px 14px !important; }
+html.dad .source-item-head a { color: var(--dad-accent) !important; }
+html.dad .source-item-text { font-size: 18px !important; color: var(--dad-ink) !important; opacity: 1 !important; line-height: 1.6 !important; }
+html.dad .empty { background: var(--dad-surface) !important; border: 2px solid var(--dad-border) !important; border-radius: 12px !important; color: var(--dad-ink) !important; font-size: 20px !important; line-height: 1.6 !important; padding: 20px 22px !important; }
+html.dad .empty b { color: var(--dad-accent) !important; }
+html.dad .composer-wrap { background: var(--dad-surface) !important; border-top: 2px solid var(--dad-line) !important; }
+html.dad textarea#input { font-size: 20px !important; line-height: 1.5 !important; background: var(--dad-surface) !important; color: var(--dad-ink) !important; border: 2px solid var(--dad-border) !important; }
+html.dad textarea#input:focus { border-color: var(--dad-accent) !important; }
+html.dad form.composer .btn { font-size: 19px !important; min-height: 52px; padding: 12px 22px !important; }
+html.dad .foot { font-size: 16px !important; color: var(--dad-muted) !important; }
+html.dad .foot a { color: var(--dad-accent) !important; }
+
+/* ---------------------------------------------------------------------- */
+/* Encyclopedia wrapper (encyclopedia/index.html)                          */
+/* ---------------------------------------------------------------------- */
+html.dad body > header h1 { font-size: 26px !important; }
+html.dad iframe { background: var(--dad-surface) !important; }
+
+/* ---------------------------------------------------------------------- */
+/* Folder browser (system/browse.html)                                     */
+/* ---------------------------------------------------------------------- */
+html.dad .panel { background: var(--dad-surface) !important; border: 2px solid var(--dad-border) !important; border-radius: 12px !important; box-shadow: none !important; }
+html.dad .crumbs { font-size: 18px !important; color: var(--dad-muted) !important; }
+html.dad .crumbs a { color: var(--dad-accent) !important; text-decoration: underline !important; padding: 6px 8px !important; min-height: 44px; display: inline-flex; align-items: center; }
+html.dad .crumbs a:hover { color: var(--dad-accent-hover) !important; border-color: var(--dad-accent) !important; }
+html.dad .filter { width: 320px !important; font-size: 18px !important; }
+html.dad td { height: 56px; }
+html.dad tbody tr:hover { background: var(--dad-user) !important; }
+html.dad a.entry { color: var(--dad-accent) !important; font-size: 19px !important; text-decoration: underline !important; text-underline-offset: 3px; min-height: 44px; }
+html.dad a.entry:hover { color: var(--dad-accent-hover) !important; }
+html.dad a.entry .name-dir { color: var(--dad-accent) !important; font-weight: 700 !important; }
+html.dad .tag { font-size: 15px !important; letter-spacing: normal !important; color: var(--dad-muted) !important; border: 2px solid var(--dad-border) !important; border-radius: 6px; padding: 3px 8px !important; font-weight: 700; background: var(--dad-track); }
+html.dad .tag.dir, html.dad .tag.html { color: var(--dad-accent) !important; border-color: var(--dad-accent) !important; }
+html.dad td.num { color: var(--dad-muted) !important; }
+html.dad .empty { color: var(--dad-muted) !important; }
+
+/* ---------------------------------------------------------------------- */
+/* Maps (maps/index.html) — controls only; the map canvas is untouched      */
+/* ---------------------------------------------------------------------- */
+html.dad #switcher { background: var(--dad-surface) !important; border: 2px solid var(--dad-strong-border) !important; box-shadow: 0 2px 8px rgba(0,0,0,.2) !important; }
+html.dad #switcher button:not(.dad-toggle) { color: var(--dad-ink) !important; font-size: 18px !important; font-weight: 700 !important; min-height: 44px; padding: 8px 18px !important; border: 2px solid transparent !important; background: transparent !important; box-shadow: none !important; }
+html.dad #switcher button:not(.dad-toggle):hover { background: var(--dad-user) !important; color: var(--dad-accent-hover) !important; }
+html.dad #switcher button.active:not(.dad-toggle) { background: var(--dad-accent) !important; color: var(--dad-surface) !important; border-color: var(--dad-accent) !important; box-shadow: none !important; }
+html.dad #q { font-size: 19px !important; border: 2px solid var(--dad-border) !important; background: var(--dad-surface) !important; color: var(--dad-ink) !important; }
+html.dad #results { background: var(--dad-surface) !important; border: 2px solid var(--dad-border) !important; }
+html.dad #results div { color: var(--dad-ink) !important; font-size: 18px !important; padding: 12px 14px !important; border-bottom: 1px solid var(--dad-line) !important; }
+html.dad #results div:hover, html.dad #results div.sel { background: var(--dad-user) !important; }
+html.dad #results small { color: var(--dad-muted) !important; font-size: 16px !important; }
+html.dad #navTools button, html.dad #chartToolsBtn {
+  background: var(--dad-surface) !important; color: var(--dad-ink) !important; border: 2px solid var(--dad-strong-border) !important;
+  font-size: 18px !important; font-weight: 700 !important; min-height: 44px;
+}
+html.dad #navTools button.on { background: var(--dad-accent) !important; color: var(--dad-surface) !important; border-color: var(--dad-accent) !important; }
+html.dad #rulerBox { background: var(--dad-surface) !important; color: var(--dad-ink) !important; border: 2px solid var(--dad-border) !important; font-size: 18px !important; }
+html.dad #rulerBox .r-main { font-size: 19px !important; }
+html.dad #rulerBox .r-sub { color: var(--dad-muted) !important; font-size: 17px !important; }
+html.dad #coords, html.dad #detail { background: var(--dad-surface) !important; color: var(--dad-ink) !important; border: 2px solid var(--dad-border) !important; font-size: 17px !important; }
+html.dad #chartWarn { background: var(--dad-warn-bg) !important; color: var(--dad-warn) !important; border: 2px solid var(--dad-warn-border) !important; font-size: 16px !important; font-weight: 700; }
+html.dad #home { background: var(--dad-surface) !important; color: var(--dad-accent) !important; border: 2px solid var(--dad-strong-border) !important; font-size: 18px !important; font-weight: 700; min-height: 44px; }
+html.dad #msg { background: var(--dad-bg) !important; color: var(--dad-ink) !important; font-size: 20px !important; }
+html.dad #chartsView {
+  background: var(--dad-bg) !important; background-image: none !important; color: var(--dad-ink) !important;
+  font-family: var(--dad-font) !important; font-size: 19px !important; line-height: 1.6 !important;
+}
+html.dad .charts-wrap h1 { color: var(--dad-ink) !important; }
+html.dad .charts-wrap section { background: var(--dad-surface) !important; border: 2px solid var(--dad-border) !important; border-radius: 12px !important; padding: 20px 22px !important; }
+html.dad .charts-wrap h2 { color: var(--dad-accent) !important; }
+html.dad .charts-wrap h2::before { content: none !important; }
+html.dad .charts-wrap p, html.dad .charts-wrap li, html.dad .charts-wrap .sub, html.dad .charts-wrap .prompt { color: var(--dad-ink) !important; font-size: 19px !important; }
+html.dad .charts-wrap a { color: var(--dad-accent) !important; text-decoration: underline !important; }
+html.dad .charts-wrap .note { background: var(--dad-warn-bg) !important; border-color: var(--dad-warn-border) !important; }
+html.dad .charts-wrap .note p, html.dad .charts-wrap .note h2 { color: var(--dad-warn) !important; }
+html.dad .charts-wrap footer { color: var(--dad-muted) !important; font-size: 16px !important; }
+html.dad #chartList li { background: var(--dad-surface) !important; border: 2px solid var(--dad-line) !important; border-radius: 8px; padding: 12px 14px !important; }
+html.dad #chartList .size { color: var(--dad-muted) !important; font-size: 17px !important; }
+
+/* ---------------------------------------------------------------------- */
+/* Interactive guide cards                                                 */
+/* ---------------------------------------------------------------------- */
+html.dad section.card { background: var(--dad-surface) !important; border: 2px solid var(--dad-border) !important; border-radius: 12px !important; padding: 18px 20px 20px !important; }
+html.dad section.card h2 { font-size: 23px !important; }
+html.dad main, html.dad li, html.dad p { font-size: inherit; }
+html.dad li { line-height: 1.6; }
+html.dad nav.jump a { color: var(--dad-accent) !important; border: 2px solid var(--dad-accent) !important; background: var(--dad-surface) !important; font-size: 17px !important; font-weight: 600; padding: 8px 14px !important; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline !important; }
+html.dad nav.jump a:hover { background: var(--dad-user) !important; color: var(--dad-accent-hover) !important; }
+html.dad .chips button { font-size: 17px !important; padding: 6px 14px !important; }
+html.dad .chips button.sel { background: var(--dad-accent) !important; color: var(--dad-surface) !important; border-color: var(--dad-accent) !important; }
+html.dad .searchbar input { font-size: 19px !important; border: 2px solid var(--dad-border) !important; }
+html.dad #count { color: var(--dad-muted) !important; font-size: 17px !important; }
+html.dad td.f, html.dad td.c, html.dad td.m { color: var(--dad-ink) !important; font-weight: 700; }
+html.dad .callout { border: 2px solid var(--dad-danger-border) !important; background: var(--dad-danger-bg) !important; color: var(--dad-ink) !important; border-radius: 10px; }
+html.dad .callout b { color: var(--dad-danger) !important; }
+html.dad .dont { color: var(--dad-danger) !important; font-weight: 700; }
+html.dad .callout.dont, html.dad p.callout { border-left: 6px solid var(--dad-danger-border) !important; }
+html.dad .disclaimer { border: 2px dashed var(--dad-warn-border) !important; color: var(--dad-warn) !important; background: var(--dad-warn-bg) !important; font-size: 17px !important; border-radius: 10px; }
+html.dad .note { color: var(--dad-warn) !important; border-left: 5px solid var(--dad-warn-border) !important; background: var(--dad-warn-bg) !important; font-size: 18px !important; padding: 10px 14px !important; }
+html.dad .note.bad { color: var(--dad-danger) !important; border-left-color: var(--dad-danger-border) !important; background: var(--dad-danger-bg) !important; font-weight: 600; }
+html.dad .res { background: var(--dad-track) !important; border: 2px solid var(--dad-line) !important; border-radius: 10px !important; }
+html.dad .res .k { color: var(--dad-muted) !important; font-size: 17px !important; font-weight: 600; }
+html.dad .res .v { color: var(--dad-accent) !important; font-size: 28px !important; }
+html.dad .res .d { color: var(--dad-ink) !important; font-size: 17px !important; }
+html.dad .formula { color: var(--dad-muted) !important; font-size: 17px !important; }
+html.dad .chk { border: 2px solid var(--dad-line) !important; border-radius: 10px !important; }
+html.dad .sw { width: 18px !important; height: 18px !important; border: 2px solid var(--dad-muted) !important; }
+html.dad summary { color: var(--dad-accent) !important; font-size: 18px !important; font-weight: 700; min-height: 44px; }
+html.dad .result { border: 2px solid var(--dad-accent) !important; background: var(--dad-user) !important; }
+html.dad .result .big { color: var(--dad-accent) !important; font-size: 26px !important; }
+html.dad .steps > li::before { border: 2px solid var(--dad-accent) !important; color: var(--dad-accent) !important; font-weight: 700; width: 30px !important; height: 30px !important; line-height: 26px !important; font-size: 17px !important; }
+html.dad .steps li { padding-left: 40px !important; }
+html.dad .steps > li::before { top: 2px !important; }
+
+/* Coping & Crisis card */
+html.dad .orb { border: 3px solid var(--dad-accent) !important; background: var(--dad-user) !important; }
+html.dad .orb .phase { color: var(--dad-accent) !important; font-size: 20px !important; }
+html.dad .orb .count { color: var(--dad-ink) !important; font-size: 32px !important; }
+html.dad .phasebar span { color: var(--dad-muted) !important; border: 2px solid var(--dad-line) !important; font-size: 15px !important; }
+html.dad .phasebar span.on { color: var(--dad-surface) !important; background: var(--dad-accent) !important; border-color: var(--dad-accent) !important; }
+html.dad table.contacts td.num { color: var(--dad-accent) !important; font-size: 20px !important; }
+html.dad .emergency { border: 3px solid var(--dad-danger-border) !important; background: var(--dad-danger-bg) !important; color: var(--dad-ink) !important; }
+html.dad .lll > div { border: 2px solid var(--dad-line) !important; border-radius: 10px !important; }
+html.dad .modes button.sel { background: var(--dad-accent) !important; color: var(--dad-surface) !important; }
+
+/* Celestial navigation card */
+html.dad header .clock { color: var(--dad-muted) !important; font-size: 18px !important; }
+html.dad .tabpane { background: var(--dad-surface) !important; border: 2px solid var(--dad-border) !important; }
+html.dad nav.tabs .tab { color: var(--dad-ink) !important; border-radius: 8px !important; }
+html.dad fieldset { border: 2px solid var(--dad-line) !important; background: var(--dad-surface); }
+html.dad legend { color: var(--dad-accent) !important; font-size: 18px !important; font-weight: 700; }
+html.dad input[type=date]::-webkit-calendar-picker-indicator,
+html.dad input[type=time]::-webkit-calendar-picker-indicator { filter: none !important; }
+html.dad table.kv th { color: var(--dad-muted) !important; font-weight: 600 !important; }
+html.dad table.kv td.num { color: var(--dad-ink) !important; font-size: 19px !important; font-weight: 700; }
+html.dad td.step { color: var(--dad-muted) !important; }
+html.dad .toward { color: var(--dad-accent) !important; font-weight: 700; }
+html.dad .away { color: var(--dad-warn-border) !important; font-weight: 700; }
+html.dad .result-banner { border: 2px solid var(--dad-accent) !important; background: var(--dad-user) !important; color: var(--dad-ink) !important; }
+html.dad table.stars tbody tr:hover { background: var(--dad-user) !important; }
+html.dad .err { color: var(--dad-danger) !important; font-size: 18px !important; font-weight: 600; }
+html.dad .plot { border: 2px solid var(--dad-border) !important; background: var(--dad-surface); }
+html.dad ol.howto { color: var(--dad-ink) !important; font-size: 18px !important; }
+/* Plot drawn by script with dark-theme SVG colors: recolor for Dad Mode */
+html.dad #lopPlot rect[fill="#0a100c"], html.dad #lopPlot rect[fill="#0a0202"] { fill: var(--dad-surface) !important; }
+html.dad #lopPlot circle[stroke="#1c3a24"], html.dad #lopPlot circle[stroke="#3a0d0d"] { stroke: var(--dad-line) !important; }
+html.dad #lopPlot line[stroke="#6f9a74"], html.dad #lopPlot line[stroke="#8a2a2a"] { stroke: var(--dad-border) !important; }
+html.dad #lopPlot text[fill="#6f9a74"], html.dad #lopPlot text[fill="#8a2a2a"] { fill: var(--dad-muted) !important; }
+html.dad #lopPlot text[fill="#c8f5c8"], html.dad #lopPlot text[fill="#ff6b6b"] { fill: var(--dad-ink) !important; }
+html.dad #lopPlot circle[stroke="#c8f5c8"], html.dad #lopPlot circle[stroke="#ff6b6b"] { stroke: var(--dad-ink) !important; }
+html.dad #lopPlot [stroke="#3dff7a"], html.dad #lopPlot [stroke="#ff4040"] { stroke: var(--dad-accent) !important; }
+html.dad #lopPlot polygon[fill="#3dff7a"], html.dad #lopPlot polygon[fill="#ff4040"] { fill: var(--dad-accent) !important; }
+html.dad #lopPlot text[fill="#3dff7a"], html.dad #lopPlot text[fill="#ff4040"] { fill: var(--dad-accent) !important; }
+html.dad #lopPlot line[stroke="#e6c15a"], html.dad #lopPlot line[stroke="#ffb3b3"] { stroke: var(--dad-danger-border) !important; }
+html.dad #lopPlot circle[fill="#e6c15a"], html.dad #lopPlot circle[fill="#ffb3b3"] { fill: var(--dad-danger-border) !important; }
+html.dad #lopPlot text[fill="#e6c15a"], html.dad #lopPlot text[fill="#ffb3b3"] { fill: var(--dad-danger) !important; }
+
+/* VHF Mayday card (already light; just enlarge) */
+html.dad .ch { background: var(--dad-danger) !important; color: var(--dad-accent-ink) !important; font-size: 22px !important; padding: 6px 14px !important; }
+html.dad .say { background: var(--dad-user) !important; color: var(--dad-ink) !important; font-weight: 700; padding: 2px 6px !important; }
+html.dad .box { border: 3px solid var(--dad-strong-border) !important; background: var(--dad-surface); font-size: 20px; }
+html.dad .fill { border-bottom: 2px solid var(--dad-ink) !important; }
+html.dad body h2 { border-bottom-color: var(--dad-strong-border); }
+html.dad p.noprint a { color: var(--dad-ink) !important; border: 2px solid var(--dad-strong-border) !important; background: var(--dad-surface) !important; font-size: 18px !important; padding: 8px 14px !important; min-height: 44px; display: inline-flex; align-items: center; border-radius: 8px !important; }

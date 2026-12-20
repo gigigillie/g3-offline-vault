@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marine Electrical &amp; Fuel Calculator — Offline Vault</title>
+<style>
+  :root {
+    --v-bg: #050805; --v-panel: #0a100c; --v-ink: #c8f5c8; --v-muted: #6f9a74;
+    --v-accent: #3dff7a; --v-line: #1c3a24; --v-warn: #e6c15a; --v-danger: #ff9f5a;
+    --v-input: #071009; --v-primary: #15281b; --v-track: #0f1f14;
+  }
+  body.night {
+    --v-bg: #141311; --v-panel: #1c1b18; --v-ink: #ddd9d0; --v-muted: #9e9a90;
+    --v-accent: #c8b89a; --v-line: #33302a; --v-warn: #e0b878; --v-danger: #e08a7e;
+    --v-input: #1c1b18; --v-primary: #c8b89a; --v-track: #24221d;
+    --v-toward: #c8b89a; --v-away: #e0b878;
+    --bg: #141311; --panel: #1c1b18; --ink: #ddd9d0; --muted: #9e9a90;
+    --accent: #c8b89a; --line: #33302a; --warn: #e0b878; --bad: #e08a7e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--v-bg); color: var(--v-ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--v-line); }
+  header h1 { font-size: 19px; margin: 0; color: var(--v-accent); letter-spacing: .3px; flex: 1 1 auto; }
+  a.home { color: var(--v-ink); text-decoration: none; border: 1px solid var(--v-line); padding: 6px 11px; border-radius: 8px; font-size: 13px; }
+  a.home:hover { border-color: var(--v-accent); color: var(--v-accent); }
+  button { cursor: pointer; border: 1px solid var(--v-line); background: var(--v-panel); color: var(--v-ink); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-family: inherit; }
+  button:hover { border-color: var(--v-accent); }
+  nav.jump { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 0; }
+  nav.jump a { color: var(--v-muted); text-decoration: none; border: 1px solid var(--v-line); border-radius: 999px; padding: 3px 11px; font-size: 12.5px; }
+  nav.jump a:hover { color: var(--v-accent); border-color: var(--v-accent); }
+  main { padding: 14px 18px 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; max-width: 1240px; }
+  section.card { background: var(--v-panel); border: 1px solid var(--v-line); border-radius: 10px; padding: 14px 16px 16px; }
+  section.card.wide { grid-column: 1 / -1; }
+  h2 { font-size: 15px; color: var(--v-accent); margin: 0 0 6px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  h3 { font-size: 13.5px; color: var(--v-accent); margin: 14px 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  p { margin: 6px 0; }
+  .sub { color: var(--v-muted); font-size: 12.5px; }
+  ol, ul { margin: 6px 0 0 20px; padding: 0; }
+  li { margin: 4px 0; }
+  a { color: var(--v-accent); }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 14px; margin-top: 8px; }
+  label { display: block; font-size: 12.5px; color: var(--v-muted); margin-bottom: 3px; }
+  input, select { width: 100%; background: var(--v-input); color: var(--v-ink); border: 1px solid var(--v-line); border-radius: 7px; padding: 7px 9px; font: inherit; font-size: 14px; }
+  input:focus, select:focus { outline: none; border-color: var(--v-accent); }
+  .hint { font-size: 12px; color: var(--v-muted); margin-top: 2px; }
+  .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 14px; }
+  .res { border: 1px solid var(--v-line); border-radius: 8px; padding: 9px 12px; background: var(--v-track); }
+  .res .k { font-size: 12px; color: var(--v-muted); }
+  .res .v { font-size: 21px; font-weight: 700; color: var(--v-accent); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .res .d { font-size: 12.5px; color: var(--v-ink); }
+  .note { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--v-warn); color: var(--v-warn); font-size: 13px; }
+  .note.bad { border-left-color: var(--v-danger); color: var(--v-danger); }
+  .formula { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; color: var(--v-muted); margin-top: 8px; }
+  .tblwrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+  th { text-align: left; color: var(--v-accent); font-size: 12.5px; padding: 5px 7px; border-bottom: 1px solid var(--v-line); white-space: nowrap; }
+  td { padding: 5px 7px; border-bottom: 1px solid var(--v-line); vertical-align: top; }
+  td.m { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--v-line); vertical-align: -1px; margin-right: 5px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 18px; }
+  .chk { border: 1px solid var(--v-line); border-radius: 8px; padding: 8px 12px 10px; }
+  .chk h3 { margin-top: 2px; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--v-accent); font-size: 13px; }
+  .disclaimer { margin: 14px 18px 8px; padding: 10px 14px; border: 1px dashed var(--v-warn); border-radius: 10px; color: var(--v-warn); font-size: 13px; max-width: 1204px; }
+  footer.small { color: var(--v-muted); font-size: 12px; padding: 0 18px 20px; max-width: 1240px; }
+  @media print {
+    body, body.night { background: #fff; color: #000; --v-ink: #000; --v-muted: #333; --v-accent: #000; --v-line: #999; --v-panel: #fff; --v-warn: #000; --v-danger: #000; --v-track: #fff; --v-input: #fff; }
+    nav.jump, #lightBtn, #printBtn { display: none; }
+    main { display: block; }
+    section.card { break-inside: avoid; margin-bottom: 10px; }
+    a { color: #000; text-decoration: none; }
+  }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="../../">← Vault home</a>
+  <h1>Marine Electrical &amp; Fuel Calculator</h1>
+  <button id="printBtn" type="button">🖨 Print</button>
+  <button id="lightBtn" type="button" data-light-toggle aria-pressed="false">Light Mode</button>
+</header>
+<nav class="jump">
+  <a href="#calc">Wire gauge calculator</a>
+  <a href="#colors">Wire color codes</a>
+  <a href="#soc">Battery state of charge</a>
+  <a href="#fuses">Fuse types</a>
+  <a href="#hose">Fuel hose markings</a>
+  <a href="#diesel">Diesel troubleshooting</a>
+  <a href="#manuals">Navy manuals</a>
+</nav>
+<main>
+  <section class="card wide" id="calc">
+    <h2>ABYC E-11 Wire Gauge &amp; Voltage Drop Calculator (12 / 24 / 32 / 48 V DC)</h2>
+    <p class="sub">Enter the <b>one-way</b> run. ABYC measures conductor length from the positive source to the device <b>and back</b> to the negative source, so the round-trip length is 2 × one-way.</p>
+    <div class="form">
+      <div>
+        <label for="sysV">System voltage</label>
+        <select id="sysV"><option value="12">12 V</option><option value="24">24 V</option><option value="32">32 V</option><option value="48">48 V</option></select>
+      </div>
+      <div>
+        <label for="amps">Current / load (amps)</label>
+        <input id="amps" type="number" min="0" step="0.1" value="10" inputmode="decimal">
+      </div>
+      <div>
+        <label for="len">One-way run length (feet)</label>
+        <input id="len" type="number" min="0" step="0.5" value="15" inputmode="decimal">
+        <div class="hint" id="rtHint">Round-trip length = 30 ft (2 × 15 ft)</div>
+      </div>
+      <div>
+        <label for="drop">Maximum voltage drop (ABYC E-11)</label>
+        <select id="drop">
+          <option value="3">3% — critical: panel feeders, bilge pumps/blowers, nav lights, electronics</option>
+          <option value="10">10% — non-critical: cabin lighting &amp; other non-critical loads</option>
+        </select>
+      </div>
+      <div>
+        <label for="temp">Conductor insulation temperature rating</label>
+        <select id="temp">
+          <option value="60">60 °C (140 °F)</option>
+          <option value="75">75 °C (167 °F)</option>
+          <option value="80">80 °C (176 °F)</option>
+          <option value="90">90 °C (194 °F)</option>
+          <option value="105" selected>105 °C (221 °F) — marine boat cable, default</option>
+          <option value="125">125 °C (257 °F)</option>
+          <option value="200">200 °C (392 °F)</option>
+        </select>
+      </div>
+      <div>
+        <label for="loc">Wire location (ampacity)</label>
+        <select id="loc">
+          <option value="out">Outside engine spaces</option>
+          <option value="in">Inside engine spaces</option>
+        </select>
+      </div>
+      <div>
+        <label for="exist">Existing / planned wire size (optional check)</label>
+        <select id="exist"><option value="">— none —</option></select>
+      </div>
+    </div>
+
+    <div class="results" id="results">
+      <div class="res"><div class="k">Recommended minimum wire</div><div class="v" id="rGauge">—</div><div class="d" id="rWhy">—</div></div>
+      <div class="res"><div class="k">Voltage drop with recommended wire</div><div class="v" id="rDrop">—</div><div class="d" id="rDropD">—</div></div>
+      <div class="res"><div class="k">Minimum circular mils required</div><div class="v" id="rCM">—</div><div class="d" id="rCMD">CM = K × I × L ÷ E</div></div>
+      <div class="res"><div class="k">Suggested fuse / breaker</div><div class="v" id="rFuse">—</div><div class="d" id="rFuseD">—</div></div>
+    </div>
+    <div id="existOut" class="note" style="display:none"></div>
+    <div id="warnOut" class="note bad" style="display:none"></div>
+    <div class="formula" id="formulaLine"></div>
+    <details>
+      <summary>How this is calculated (ABYC E-11)</summary>
+      <ul class="sub">
+        <li>Minimum circular mils: <b>CM = (K × I × L) ÷ E</b>, with <b>K = 10.75</b> (copper), I = load amps, L = round-trip conductor length in feet, E = allowed drop in volts (e.g. 3% of 12 V = 0.36 V).</li>
+        <li>The smallest gauge whose <b>minimum (SAE) circular-mil area</b> (ABYC Table XI) meets the required CM is chosen — this reproduces the published ABYC 3% and 10% voltage-drop tables, which are "based on minimum CM area".</li>
+        <li>Ampacity is checked against ABYC Table VI-A (single conductors, not bundled, sheathed or in conduit) for the chosen insulation rating and location. If the ampacity table needs a larger wire than voltage drop, the larger wire is used. Bundled wires must be derated (2–3 conductors ×0.7, 4–6 ×0.6, 7–24 ×0.5, 25+ ×0.4).</li>
+        <li>Actual voltage drop shown = K × I × L ÷ CM of the recommended wire.</li>
+        <li>Fuse/breaker: smallest standard rating at or above 125% of the load, kept at or below 150% of the load where a standard size fits, and never above the recommended wire's ampacity (ABYC limits DC branch overcurrent protection to 150% of conductor ampacity). Motor loads: follow the equipment maker's fuse rating.</li>
+        <li>ABYC has no published 48 V voltage-drop table; 48 V uses the same E-11 formula with E = % × 48 V.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="card" id="colors">
+    <h2>Marine wire color codes (ABYC E-11)</h2>
+    <h3>DC systems under 50 V</h3>
+    <div class="tblwrap"><table>
+      <tr><th>Color</th><th>Use</th></tr>
+      <tr><td><span class="sw" style="background:#d22"></span>Red</td><td>DC positive conductors</td></tr>
+      <tr><td><span class="sw" style="background:#111"></span>Black or <span class="sw" style="background:#dd2"></span>Yellow</td><td>DC negative conductors</td></tr>
+      <tr><td><span class="sw" style="background:#2a4"></span>Green or green w/ yellow stripe</td><td>DC grounding (bonding) conductors</td></tr>
+      <tr><td><span class="sw" style="background:#dd2"></span>Yellow w/ <span class="sw" style="background:#d22"></span>red stripe (YR)</td><td>Starting circuit — start switch to solenoid</td></tr>
+      <tr><td><span class="sw" style="background:#840"></span>Brown w/ yellow stripe (BY), or yellow*</td><td>Bilge blowers — fuse/switch to blower</td></tr>
+      <tr><td><span class="sw" style="background:#777"></span>Dark gray (Gy)</td><td>Navigation lights; tachometer sender to gauge</td></tr>
+      <tr><td><span class="sw" style="background:#840"></span>Brown (Br)</td><td>Pumps (incl. bilge pumps) — fuse/switch to pump; generator armature to regulator; alternator charge light</td></tr>
+      <tr><td><span class="sw" style="background:#f80"></span>Orange (O)</td><td>Accessory feed — ammeter to alternator/generator output &amp; accessory fuses; panel to accessory switch</td></tr>
+      <tr><td><span class="sw" style="background:#83c"></span>Purple (Pu)</td><td>Ignition (switch to coil &amp; instruments); instrument feed</td></tr>
+      <tr><td><span class="sw" style="background:#039"></span>Dark blue (Dk Bl)</td><td>Cabin and instrument lights</td></tr>
+      <tr><td><span class="sw" style="background:#6bf"></span>Light blue (Lt Bl)</td><td>Oil pressure sender to gauge</td></tr>
+      <tr><td><span class="sw" style="background:#cb9"></span>Tan (Tn)</td><td>Water temperature sender to gauge</td></tr>
+      <tr><td><span class="sw" style="background:#f9c"></span>Pink (Pk)</td><td>Fuel gauge sender to gauge</td></tr>
+      <tr><td><span class="sw" style="background:#2a4"></span>Green/stripe (except G/Y)</td><td>Tilt down and/or trim in</td></tr>
+      <tr><td><span class="sw" style="background:#27d"></span>Blue/stripe</td><td>Tilt up and/or trim out</td></tr>
+    </table></div>
+    <p class="sub">*If yellow is used for DC negative, the blower feed should be brown with a yellow stripe. Older boats may not follow these codes — verify with a meter.</p>
+    <h3>AC systems (US)</h3>
+    <div class="tblwrap"><table>
+      <tr><th>Color</th><th>Use</th></tr>
+      <tr><td><span class="sw" style="background:#111"></span>Black</td><td>Ungrounded ("hot") conductor</td></tr>
+      <tr><td><span class="sw" style="background:#eee"></span>White</td><td>Grounded neutral conductor</td></tr>
+      <tr><td><span class="sw" style="background:#2a4"></span>Green or green w/ yellow stripe</td><td>Grounding conductor</td></tr>
+      <tr><td><span class="sw" style="background:#d22"></span>Red</td><td>Second ungrounded ("hot") conductor in 120/240 V systems</td></tr>
+    </table></div>
+    <p class="sub">AC can kill. Shut off shore power and the inverter/generator before working on AC circuits.</p>
+  </section>
+
+  <section class="card" id="soc">
+    <h2>Battery state of charge — resting voltage (12 V)</h2>
+    <p class="sub">Measure with the battery at rest: no charging or loads for several hours (Trojan: at least 4–6 h). For 24 V banks double the voltage, for 48 V multiply by 4 (series strings).</p>
+    <div class="tblwrap"><table>
+      <tr><th>State of charge</th><th>Flooded lead-acid</th><th>AGM</th><th>LiFePO4</th></tr>
+      <tr><td>100%</td><td class="m">12.73 V</td><td class="m">12.84 V</td><td class="m">13.6 V (13.4 V ≈ 99%)</td></tr>
+      <tr><td>90%</td><td class="m">12.62 V</td><td class="m">—</td><td class="m">13.3 V</td></tr>
+      <tr><td>80%</td><td class="m">12.50 V</td><td class="m">—</td><td class="m">—</td></tr>
+      <tr><td>75%</td><td class="m">—</td><td class="m">12.54 V</td><td class="m">—</td></tr>
+      <tr><td>70%</td><td class="m">12.37 V</td><td class="m">—</td><td class="m">13.2 V</td></tr>
+      <tr><td>60%</td><td class="m">12.24 V</td><td class="m">—</td><td class="m">—</td></tr>
+      <tr><td>50%</td><td class="m">12.10 V</td><td class="m">12.24 V</td><td class="m">—</td></tr>
+      <tr><td>40%</td><td class="m">11.96 V</td><td class="m">—</td><td class="m">13.1 V</td></tr>
+      <tr><td>30%</td><td class="m">11.81 V</td><td class="m">—</td><td class="m">13.0 V</td></tr>
+      <tr><td>25%</td><td class="m">—</td><td class="m">11.94 V</td><td class="m">—</td></tr>
+      <tr><td>20%</td><td class="m">11.66 V</td><td class="m">—</td><td class="m">12.9 V</td></tr>
+      <tr><td>17%</td><td class="m">—</td><td class="m">—</td><td class="m">12.8 V</td></tr>
+      <tr><td>14%</td><td class="m">—</td><td class="m">—</td><td class="m">12.5 V</td></tr>
+      <tr><td>10%</td><td class="m">11.51 V</td><td class="m">—</td><td class="m">—</td></tr>
+      <tr><td>9%</td><td class="m">—</td><td class="m">—</td><td class="m">12.0 V</td></tr>
+      <tr><td>0%</td><td class="m">—</td><td class="m">11.64 V</td><td class="m">10.0 V</td></tr>
+    </table></div>
+    <p class="sub">Sources: Trojan Battery open-circuit-voltage tables (flooded &amp; AGM); Battle Born BB10012 spec sheet (LiFePO4). LiFePO4 voltage is nearly flat from ~20% to ~90%, so voltage is only a rough guide — use a shunt-based battery monitor. While charging, a healthy 12 V alternator typically holds roughly 13.8–14.6 V at the battery.</p>
+  </section>
+
+  <section class="card" id="fuses">
+    <h2>Common fuse / breaker types</h2>
+    <div class="tblwrap"><table>
+      <tr><th>Type</th><th>Typical range</th><th>Rating / interrupt (AIC)</th><th>Typical use</th></tr>
+      <tr><td>ATC / ATO blade</td><td class="m">1–30 A</td><td>32 V DC, 1,000 A AIC</td><td>Branch circuits, panels, electronics</td></tr>
+      <tr><td>MAXI blade</td><td class="m">30–80 A</td><td>32 V DC, 1,000 A AIC</td><td>Higher-amp branch circuits</td></tr>
+      <tr><td>MIDI / AMI</td><td class="m">30–200 A</td><td>32 V DC, 5,000 A AIC</td><td>DC main or branch protection</td></tr>
+      <tr><td>MEGA / AMG</td><td class="m">100–300 A</td><td>32 V DC, 2,000 A AIC</td><td>DC main (smaller banks) or branch</td></tr>
+      <tr><td>MRBF (terminal fuse)</td><td class="m">30–300 A</td><td>58 V DC; 10,000 A @ 14 V, 5,000 A @ 32 V, 2,000 A @ 58 V; ignition protected</td><td>Main protection right at the battery post / switch</td></tr>
+      <tr><td>ANL</td><td class="m">35–750 A</td><td>32 V DC, 6,000 A AIC; 35–500 A ignition protected</td><td>DC main circuit protection</td></tr>
+      <tr><td>Class T</td><td class="m">225–400 A</td><td>160 V DC, 20,000 A AIC</td><td>Inverters &amp; high-amp equipment; lithium banks</td></tr>
+    </table></div>
+    <p class="sub">Ranges and ratings from the Blue Sea Systems fuse guide. The fuse must be able to interrupt the available fault current of the battery bank — large banks and lithium batteries can deliver very high fault current, so use a fuse with adequate AIC. Place main overcurrent protection close to the battery (ABYC: within 7 in, with limited exceptions).</p>
+    <h3>Battery terminals</h3>
+    <p class="sub">Tighten terminals to the battery maker's torque spec (example: Trojan lists 9–11 ft-lb for its terminals). Loose or corroded terminals cause voltage drop, heat and no-crank problems.</p>
+  </section>
+
+  <section class="card" id="hose">
+    <h2>Fuel hose markings (USCG, 33 CFR 183.540 / 183.558)</h2>
+    <div class="tblwrap"><table>
+      <tr><th>Marking</th><th>Meaning</th></tr>
+      <tr><td class="m">USCG TYPE A1</td><td>SAE J1527 Class 1 permeation (≤100 g/m²/24 h) <b>and</b> passes the 2½-minute fire test (or UL 1114)</td></tr>
+      <tr><td class="m">USCG TYPE A2</td><td>SAE J1527 Class 2 permeation (≤300 g/m²/24 h) and passes the fire test</td></tr>
+      <tr><td class="m">USCG TYPE B1</td><td>SAE J1527 Class 1 permeation, <b>not</b> fire tested</td></tr>
+      <tr><td class="m">USCG TYPE B2</td><td>SAE J1527 Class 2 permeation, not fire tested</td></tr>
+      <tr><td class="m">…-15 suffix (e.g. A1-15)</td><td>Industry/EPA low-permeation marking (≤15 g/m²/24 h) added to the USCG type</td></tr>
+    </table></div>
+    <ul class="sub">
+      <li>Hose between the fuel pump and the carburetor must be USCG Type A1.</li>
+      <li>Tank-to-engine fuel supply hose: Type A1, or Type B1 only if a severed hose would drain no more than 5 oz of fuel in 2½ minutes.</li>
+      <li>Vent and fill lines: A1 or A2; B1 or B2 allowed under the same 5 oz / 2½ minute limit.</li>
+      <li>Use fuel-rated hose only; double-clamp below-deck connections where required, and check for cracks, softness or fuel smell.</li>
+    </ul>
+  </section>
+
+  <section class="card wide" id="diesel">
+    <h2>Marine diesel emergency troubleshooting checklist</h2>
+    <p class="sub">Shop-grade first checks, based on the VETUS M-Line manual fault-finding tables and Trans Atlantic Diesels' marine overheating guide. Always follow the engine maker's manual. <b>Before opening any raw-water part, close the seacock.</b></p>
+    <div class="cols">
+      <div class="chk">
+        <h3>(a) Air in fuel — bleeding</h3>
+        <ol>
+          <li>Confirm fuel in the tank, supply valve open, and the stop cable/solenoid fully released.</li>
+          <li>Find where air got in: ran dry, filter changed, loose hose/clamp, cracked line or leak on the suction side between tank and lift pump.</li>
+          <li>Fix the leak first, then bleed from the tank toward the injectors.</li>
+          <li>Open the bleed screw on the primary filter / water separator. Pump the lift-pump hand lever (or turn the key ON if an electric lift pump is fitted) until fuel comes out with no bubbles. Close the screw.</li>
+          <li>Repeat at the secondary (engine) fuel filter bleed screw.</li>
+          <li>If it still won't start or runs rough: loosen the bleed screw/fitting at the injection pump and bleed as the manual shows.</li>
+          <li>Last resort: loosen the injector line nuts about half a turn to one turn at the injectors, crank until fuel flows bubble-free, retighten.</li>
+          <li>Limit cranking to about 20 seconds per try and let the starter rest between tries. Clean up spilled fuel.</li>
+        </ol>
+      </div>
+      <div class="chk">
+        <h3>(b) Sudden overheat</h3>
+        <ol>
+          <li>Throttle down, check for water coming out of the exhaust. Shut down if flow is weak or missing or the alarm continues.</li>
+          <li>Raw-water flow: seacock open? Intake grate/thru-hull blocked (plastic bag, weeds)?</li>
+          <li>Close the seacock, open and clean the raw-water strainer, reassemble, reopen the seacock, check for leaks.</li>
+          <li>Raw-water pump: check belt tension/condition. Close the seacock, remove the cover, inspect the impeller for missing or cracked vanes.</li>
+          <li>Missing vanes: find the pieces downstream — usually at the heat exchanger or oil cooler inlet — and remove them.</li>
+          <li>Check the suction hose between strainer and pump isn't collapsing.</li>
+          <li>Coolant side: coolant level (only open the cap when cold), coolant circulation pump, thermostat stuck closed, heat exchanger / oil cooler tubes scaled or blocked.</li>
+          <li>Exhaust elbow / mixing elbow restricted by corrosion or carbon.</li>
+          <li>Gauge or alarm may be faulty — confirm with an infrared thermometer.</li>
+        </ol>
+      </div>
+      <div class="chk">
+        <h3>(c) No crank vs. cranks but won't start</h3>
+        <p><b>No crank / click / slow crank:</b></p>
+        <ol>
+          <li>Control lever in neutral? Some boats have a neutral safety switch.</li>
+          <li>Battery voltage at rest and while cranking; charge or parallel to a charged bank if low.</li>
+          <li>Battery switch ON; check main fuses/breakers.</li>
+          <li>Clean and tighten battery terminals, grounds, starter and solenoid connections (look for corrosion/heat).</li>
+          <li>Key switch, start relay/solenoid; listen for the solenoid click.</li>
+        </ol>
+        <p><b>Cranks but won't start:</b></p>
+        <ol>
+          <li>Stop control not fully released; fuel valve closed; tank empty.</li>
+          <li>Glow plugs / intake heater on cold engines.</li>
+          <li>Clogged primary or secondary fuel filter; water in fuel.</li>
+          <li>Air in the fuel system — bleed (see a).</li>
+          <li>Fuel lift pump not running (electric pumps: check power/fuse).</li>
+          <li>Blocked tank vent (creates vacuum), restricted exhaust, water in cylinders (hydrolock — do not keep cranking).</li>
+        </ol>
+      </div>
+      <div class="chk">
+        <h3>(d) Alternator / charging failure</h3>
+        <ol>
+          <li>Measure battery voltage with engine stopped, then at ~1,500 rpm. Charging should raise it to roughly 13.8–14.6 V (12 V system); if it stays near resting voltage, it isn't charging.</li>
+          <li>Charge warning lamp: should light with key ON and go out once running.</li>
+          <li>Alternator/V-belt: tension, glazing, cracks, slipping squeal.</li>
+          <li>Check alternator output cable, battery connections, grounds, and any inline fuse/breaker or isolator/ACR between alternator and battery.</li>
+          <li>External regulator or field/ignition sense wire disconnected.</li>
+          <li>If the alternator itself is hot/failed, run on battery only and conserve power until it can be repaired.</li>
+        </ol>
+      </div>
+      <div class="chk">
+        <h3>(e) Water in fuel / Racor-type separator</h3>
+        <ol>
+          <li>Look at the separator bowl: water sits at the bottom and looks different from the fuel; many bowls have a drain and a water sensor alarm.</li>
+          <li>No smoking or ignition sources. Put a container under the drain.</li>
+          <li>Open the drain at the bottom of the bowl and drain until clean fuel flows; close the drain.</li>
+          <li>If the element is contaminated or restricted, replace the filter element and new seals; fill/prime as the maker directs.</li>
+          <li>Bleed air (see a), start, and check for leaks.</li>
+          <li>If water keeps coming back, check the deck fill cap seal, tank vent, and tank bottom — drain or polish the tank.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="card wide" id="manuals">
+    <h2>Navy manuals in this folder</h2>
+    <ul>
+      <li><a href="Navy-Boatswains-Mate-NAVEDTRA-14343A.pdf">Boatswain's Mate — NAVEDTRA 14343A (November 2010, 704 pp)</a> — marlinespike seamanship, knots &amp; splices, deck seamanship, ground tackle, towing &amp; salvage, rigging.</li>
+      <li><a href="Navy-Damage-Controlman-NAVEDTRA-14057.pdf">Damage Controlman — NAVEDTRA 14057 (April 2001, 400 pp)</a> — compartmentation &amp; watertight integrity, firefighting, portable firefighting &amp; dewatering equipment, battle damage repair (patching, plugging, shoring), stability.</li>
+    </ul>
+    <p class="sub">Both are U.S. Navy nonresident training courses marked "Distribution Statement A: Approved for public release; distribution is unlimited."</p>
+  </section>
+</main>
+<div class="disclaimer">Reference aid only. Wire, fuse and installation choices must meet ABYC E-11, the equipment maker's instructions and applicable regulations. When in doubt, use the larger wire and ask a qualified marine electrician.</div>
+<footer class="small">Offline Vault · works fully offline · sources: ABYC E-11 (2008 excerpts: voltage-drop formula K = 10.75, Tables IX/X/XI, VI-A), Blue Sea Systems fuse guide, Trojan Battery &amp; Battle Born battery charts, 33 CFR 183 Subpart J, VETUS M-Line manual, Trans Atlantic Diesels overheating guide.</footer>
+
+<script>
+(function () {
+  'use strict';
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+
+  // ---- ABYC E-11 data ----
+  var K = 10.75;
+  // label, minimum (SAE) CM area per ABYC Table XI, nominal AWG CM
+  var GAUGES = [
+    { g: '18',  cm: 1537,   nom: 1620 },
+    { g: '16',  cm: 2336,   nom: 2580 },
+    { g: '14',  cm: 3702,   nom: 4110 },
+    { g: '12',  cm: 5833,   nom: 6530 },
+    { g: '10',  cm: 9343,   nom: 10380 },
+    { g: '8',   cm: 14810,  nom: 16510 },
+    { g: '6',   cm: 24538,  nom: 26240 },
+    { g: '4',   cm: 37360,  nom: 41740 },
+    { g: '2',   cm: 62450,  nom: 66360 },
+    { g: '1',   cm: 77790,  nom: 83690 },
+    { g: '1/0', cm: 98980,  nom: 105600 },
+    { g: '2/0', cm: 125100, nom: 133100 },
+    { g: '3/0', cm: 158600, nom: 167800 },
+    { g: '4/0', cm: 205500, nom: 211600 }
+  ];
+  // ABYC Table VI-A ampacity, single conductors not bundled: [outside engine space, inside engine space]
+  var AMP = {
+    '60':  { '18': [10, null], '16': [15, null], '14': [20, null], '12': [25, null], '10': [40, null], '8': [55, null], '6': [80, null], '4': [105, null], '2': [140, null], '1': [165, null], '1/0': [195, null], '2/0': [225, null], '3/0': [260, null], '4/0': [300, null] },
+    '75':  { '18': [10, 7.5], '16': [15, 11.3], '14': [20, 15], '12': [25, 18.8], '10': [40, 30], '8': [65, 48.8], '6': [95, 71.3], '4': [125, 93.8], '2': [170, 127.5], '1': [195, 146.3], '1/0': [230, 172.5], '2/0': [265, 198.8], '3/0': [310, 232.5], '4/0': [360, 270] },
+    '80':  { '18': [15, 11.7], '16': [20, 15.6], '14': [25, 19.5], '12': [35, 27.3], '10': [50, 39], '8': [70, 54.6], '6': [100, 78], '4': [130, 101.4], '2': [175, 136.5], '1': [210, 163.8], '1/0': [245, 191.1], '2/0': [285, 222.3], '3/0': [330, 257.4], '4/0': [385, 300.3] },
+    '90':  { '18': [20, 16.4], '16': [25, 20.5], '14': [30, 24.6], '12': [40, 32.8], '10': [55, 45.1], '8': [70, 57.4], '6': [100, 82], '4': [135, 110.7], '2': [180, 147.6], '1': [210, 172.2], '1/0': [245, 200.9], '2/0': [285, 233.7], '3/0': [330, 270.6], '4/0': [385, 315.7] },
+    '105': { '18': [20, 17], '16': [25, 21.3], '14': [35, 29.8], '12': [45, 38.3], '10': [60, 51], '8': [80, 68], '6': [120, 102], '4': [160, 136], '2': [210, 178.5], '1': [245, 208.3], '1/0': [285, 242.3], '2/0': [330, 280.5], '3/0': [385, 327.3], '4/0': [445, 378.3] },
+    '125': { '18': [25, 22.3], '16': [30, 26.7], '14': [40, 35.6], '12': [50, 44.5], '10': [70, 62.3], '8': [90, 80.1], '6': [125, 111.3], '4': [170, 151.3], '2': [225, 200.3], '1': [265, 235.9], '1/0': [305, 271.5], '2/0': [355, 316], '3/0': [410, 364.9], '4/0': [475, 422.8] },
+    '200': { '18': [25, 25], '16': [35, 35], '14': [45, 45], '12': [55, 55], '10': [70, 70], '8': [100, 100], '6': [135, 135], '4': [180, 180], '2': [240, 240], '1': [280, 280], '1/0': [325, 325], '2/0': [370, 370], '3/0': [430, 430], '4/0': [510, 510] }
+  };
+  var FUSES = [1, 2, 3, 4, 5, 7.5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500];
+
+  function ampacity(g, temp, loc) {
+    var row = AMP[String(temp)] && AMP[String(temp)][g];
+    if (!row) { return null; }
+    return loc === 'in' ? row[1] : row[0];
+  }
+  function gaugeIndex(g) {
+    for (var i = 0; i < GAUGES.length; i++) { if (GAUGES[i].g === g) { return i; } }
+    return -1;
+  }
+  function fmt(n, d) { return (Math.round(n * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString('en-US', { maximumFractionDigits: d }); }
+
+  // input: one-way feet
+  function calc(o) {
+    var V = Number(o.volts), I = Number(o.amps), L1 = Number(o.feet), pct = Number(o.dropPct);
+    var temp = String(o.temp || '105'), loc = o.loc === 'in' ? 'in' : 'out';
+    var r = { ok: false, error: '', roundTrip: 2 * L1 };
+    if (!(V > 0) || !(I > 0) || !(L1 > 0) || !(pct > 0)) { r.error = 'Enter system voltage, current and one-way length greater than zero.'; return r; }
+    var E = V * pct / 100;
+    var cmReq = K * I * L1 * 2 / E;
+    r.allowedDropV = E;
+    r.cmRequired = cmReq;
+    var vdIdx = -1;
+    for (var i = 0; i < GAUGES.length; i++) { if (GAUGES[i].cm >= cmReq - 1e-9) { vdIdx = i; break; } }
+    var ampIdx = -1, ampNote = '';
+    for (var j = 0; j < GAUGES.length; j++) {
+      var a = ampacity(GAUGES[j].g, temp, loc);
+      if (a !== null && a >= I) { ampIdx = j; break; }
+    }
+    r.vdGauge = vdIdx >= 0 ? GAUGES[vdIdx].g : null;
+    r.ampGauge = ampIdx >= 0 ? GAUGES[ampIdx].g : null;
+    if (vdIdx < 0) { r.error = 'Larger than 4/0 AWG is needed for this voltage drop — use parallel conductors or move the source closer.'; return r; }
+    if (ampIdx < 0) {
+      if (loc === 'in' && temp === '60') { ampNote = 'ABYC Table VI-A gives no inside-engine-space rating for 60 °C insulation; ampacity not checked — use 105 °C marine cable.'; }
+      else { r.error = 'Load exceeds the ampacity of 4/0 AWG for this insulation rating/location.'; return r; }
+    }
+    var idx = Math.max(vdIdx, ampIdx);
+    var G = GAUGES[idx];
+    r.ok = true;
+    r.gauge = G.g;
+    r.governedBy = ampIdx > vdIdx ? 'ampacity' : (ampIdx === vdIdx ? 'both' : 'voltage drop');
+    r.dropV = K * I * L1 * 2 / G.cm;
+    r.dropPct = r.dropV / V * 100;
+    r.cm = G.cm;
+    r.ampacity = ampacity(G.g, temp, loc);
+    r.ampNote = ampNote;
+    // fuse / breaker
+    var lo = 1.25 * I, hi = 1.5 * I, f = null, fnote = '';
+    for (var k = 0; k < FUSES.length; k++) { if (FUSES[k] >= lo - 1e-9) { f = FUSES[k]; break; } }
+    if (f !== null && f > hi + 1e-9) { fnote = 'Next standard size is above 150% of load; '; }
+    if (f === null) { fnote = 'Load is above the listed standard fuse sizes; '; }
+    if (f !== null && r.ampacity !== null && f > r.ampacity) {
+      var capped = null;
+      for (var m = FUSES.length - 1; m >= 0; m--) { if (FUSES[m] <= r.ampacity) { capped = FUSES[m]; break; } }
+      f = capped;
+      fnote += 'limited to the wire ampacity (' + fmt(r.ampacity, 1) + ' A) — check it still carries the load and suits the device maker\'s rating.';
+    }
+    r.fuse = f;
+    r.fuseNote = fnote;
+    r.fuseRange = [lo, hi];
+    return r;
+  }
+
+  function dropFor(g, o) {
+    var idx = gaugeIndex(g);
+    if (idx < 0) { return null; }
+    var dV = K * Number(o.amps) * Number(o.feet) * 2 / GAUGES[idx].cm;
+    return { dropV: dV, dropPct: dV / Number(o.volts) * 100, ampacity: ampacity(g, String(o.temp || '105'), o.loc === 'in' ? 'in' : 'out') };
+  }
+
+  var ids = ['sysV', 'amps', 'len', 'drop', 'temp', 'loc', 'exist'];
+  var el = {};
+  ids.forEach(function (id) { el[id] = document.getElementById(id); });
+  GAUGES.forEach(function (G) { var op = document.createElement('option'); op.value = G.g; op.textContent = G.g + ' AWG'; el.exist.appendChild(op); });
+
+  function update() {
+    var o = { volts: el.sysV.value, amps: el.amps.value, feet: el.len.value, dropPct: el.drop.value, temp: el.temp.value, loc: el.loc.value };
+    var L1 = Number(o.feet) || 0;
+    document.getElementById('rtHint').textContent = 'Round-trip length = ' + fmt(2 * L1, 1) + ' ft (2 × ' + fmt(L1, 1) + ' ft)';
+    var r = calc(o);
+    var warn = document.getElementById('warnOut');
+    warn.style.display = 'none';
+    var set = function (id, t) { document.getElementById(id).textContent = t; };
+    if (!r.ok) {
+      ['rGauge', 'rDrop', 'rCM', 'rFuse'].forEach(function (id) { set(id, '—'); });
+      ['rWhy', 'rDropD', 'rFuseD'].forEach(function (id) { set(id, ''); });
+      set('rCMD', 'CM = K × I × L ÷ E');
+      warn.textContent = r.error; warn.style.display = 'block';
+      document.getElementById('existOut').style.display = 'none';
+      set('formulaLine', '');
+      return;
+    }
+    set('rGauge', r.gauge + ' AWG');
+    var why = 'Voltage-drop size: ' + r.vdGauge + ' AWG · Ampacity size: ' + (r.ampGauge || 'n/a') + ' AWG → governed by ' + r.governedBy + '.';
+    if (r.ampacity !== null) { why += ' Wire ampacity ' + fmt(r.ampacity, 1) + ' A (' + o.temp + ' °C, ' + (o.loc === 'in' ? 'inside' : 'outside') + ' engine space).'; }
+    if (r.ampNote) { why += ' ' + r.ampNote; }
+    set('rWhy', why);
+    set('rDrop', fmt(r.dropV, 3) + ' V');
+    set('rDropD', fmt(r.dropPct, 2) + '% of ' + o.volts + ' V (limit ' + o.dropPct + '% = ' + fmt(r.allowedDropV, 3) + ' V)');
+    set('rCM', fmt(r.cmRequired, 0) + ' CM');
+    set('rCMD', 'Recommended wire has ' + fmt(r.cm, 0) + ' CM (min. area)');
+    set('rFuse', r.fuse !== null ? fmt(r.fuse, 1) + ' A' : '—');
+    set('rFuseD', '125–150% of load = ' + fmt(r.fuseRange[0], 1) + '–' + fmt(r.fuseRange[1], 1) + ' A. ' + r.fuseNote);
+    set('formulaLine', 'CM = (10.75 × ' + fmt(Number(o.amps), 2) + ' A × ' + fmt(r.roundTrip, 1) + ' ft) ÷ ' + fmt(r.allowedDropV, 3) + ' V = ' + fmt(r.cmRequired, 0) + ' CM');
+    var ex = document.getElementById('existOut');
+    if (el.exist.value) {
+      var d = dropFor(el.exist.value, o);
+      var gi = gaugeIndex(el.exist.value), ri = gaugeIndex(r.gauge);
+      var msgs = [el.exist.value + ' AWG would drop ' + fmt(d.dropV, 3) + ' V (' + fmt(d.dropPct, 2) + '%).'];
+      var bad = false;
+      if (d.dropPct > Number(o.dropPct) + 1e-9) { msgs.push('Exceeds the ' + o.dropPct + '% limit.'); bad = true; }
+      if (d.ampacity !== null && d.ampacity < Number(o.amps)) { msgs.push('Ampacity ' + fmt(d.ampacity, 1) + ' A is below the load.'); bad = true; }
+      if (!bad) { msgs.push(gi > ri ? 'OK — larger than the minimum.' : 'OK — meets voltage drop and ampacity.'); }
+      ex.textContent = msgs.join(' ');
+      ex.className = bad ? 'note bad' : 'note';
+      ex.style.display = 'block';
+    } else { ex.style.display = 'none'; }
+  }
+  ids.forEach(function (id) { el[id].addEventListener('input', update); el[id].addEventListener('change', update); });
+  update();
+
+  window.MarineCalc = { calc: calc, dropFor: dropFor, GAUGES: GAUGES, AMP: AMP, K: K };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline Maps &amp; Nautical Charts</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<style>
+  :root {
+    --v-bg: #050805;
+    --v-panel: #0a100c;
+    --v-ink: #c8f5c8;
+    --v-muted: #6f9a74;
+    --v-accent: #3dff7a;
+    --v-line: #1c3a24;
+    --v-warn: #e6c15a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; }
+  body { font:15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#f4f1ea; }
+
+  #switcher {
+    position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:10;
+    display:inline-flex; gap:4px; padding:4px;
+    background:rgba(10,16,12,.92); border:1px solid var(--v-line); border-radius:10px;
+    box-shadow:0 4px 16px rgba(0,0,0,.28);
+    font-family:ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  #switcher button {
+    border:0; background:transparent; color:var(--v-muted);
+    padding:7px 14px; border-radius:7px; font:inherit; font-size:13px; cursor:pointer;
+    transition:background .15s, color .15s;
+  }
+  #switcher button:hover { color:var(--v-ink); }
+  #switcher button.active {
+    background:#15281b; color:var(--v-accent);
+    box-shadow:inset 0 0 0 1px var(--v-accent);
+  }
+
+  #mapsView { position:relative; width:100%; height:100%; }
+  #map { width:100%; height:100%; }
+  #panel { position:absolute; top:62px; left:12px; z-index:2; width:min(360px, calc(100% - 24px)); }
+  #q { width:100%; padding:10px 14px; font-size:15px; border:1px solid #bbb; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.15); background:#fff; color:#111; }
+  #results { margin-top:6px; background:#fff; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.15); max-height:46vh; overflow:auto; display:none; }
+  #results div { padding:9px 14px; cursor:pointer; border-bottom:1px solid #eee; color:#111; }
+  #results div:hover, #results div.sel { background:#eef4f0; }
+  #results small { color:#667; }
+
+  #navTools {
+    margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;
+  }
+  #navTools button {
+    border:1px solid #bbb; background:rgba(255,255,255,.94); color:#223;
+    padding:6px 11px; border-radius:8px; font-size:13px; font-weight:500;
+    cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.14);
+  }
+  #navTools button:hover { background:#f0f4f2; }
+  #navTools button.on { background:#183a24; color:#eaffef; border-color:#2b6b41; }
+
+  #rulerBox {
+    margin-top:8px; display:none;
+    background:rgba(255,255,255,.96); border:1px solid #bbb; border-radius:10px;
+    padding:10px 12px; font-size:13px; color:#1c2520; box-shadow:0 2px 10px rgba(0,0,0,.16);
+  }
+  #rulerBox .r-main { font-weight:600; font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:13px; }
+  #rulerBox .r-sub { color:#4a5850; font-size:12px; margin-top:3px; }
+  #rulerBox .r-actions { margin-top:8px; display:flex; gap:6px; }
+  #rulerBox .r-actions button {
+    border:1px solid #ccc; background:#f7f8f7; color:#222;
+    padding:3px 9px; border-radius:6px; font-size:12px; cursor:pointer;
+  }
+
+  #coords {
+    position:absolute; bottom:24px; left:50%; transform:translateX(-50%); z-index:2;
+    background:rgba(255,255,255,.92); color:#1b2620;
+    padding:5px 11px; border-radius:8px; border:1px solid rgba(0,0,0,.15);
+    font:12px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    box-shadow:0 2px 8px rgba(0,0,0,.18); cursor:pointer; white-space:nowrap;
+    max-width:calc(100% - 220px); overflow:hidden; text-overflow:ellipsis;
+  }
+  #msg { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#f4f1ea; z-index:3; padding:24px; text-align:center; color:#333; }
+  
+  #chartToolsBtn {
+    display:none; position:absolute; top:62px; right:56px; z-index:2;
+    border:1px solid #bbb; background:rgba(255,255,255,.94); color:#223;
+    padding:6px 11px; border-radius:8px; font-size:13px; font-weight:500;
+    cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.14);
+  }
+  #chartWarn {
+    display:none; position:absolute; top:102px; right:56px; z-index:2;
+    background:rgba(20,16,6,.9); color:#e6c15a; border:1px solid #6a5420;
+    padding:4px 9px; border-radius:7px; font-size:11px;
+  }
+  body.night #chartToolsBtn { background:rgba(18,4,4,.92); color:#ff7b7b; border-color:#5a1919; }
+
+  #detail { position:absolute; top:62px; right:56px; z-index:2; background:rgba(255,255,255,.9); padding:5px 10px; border-radius:8px; font-size:13px; color:#345; display:none; }
+
+  /* Night / red-light helm mode */
+  body.night #map {
+    filter: invert(100%) hue-rotate(180deg) sepia(100%) saturate(420%) hue-rotate(-55deg) brightness(62%) contrast(108%);
+  }
+  body.night #q, body.night #results, body.night #navTools button, body.night #rulerBox, body.night #coords, body.night #detail, body.night #home {
+    background:rgba(18,4,4,.92); color:#ff7b7b; border-color:#5a1919;
+  }
+  body.night #q::placeholder, body.night #rulerBox .r-sub, body.night #results small { color:#b05555; }
+  body.night #results div { color:#ff8a8a; border-bottom-color:#3a1010; }
+  body.night #results div:hover, body.night #results div.sel { background:#2e0a0a; }
+  body.night #navTools button.on { background:#591111; color:#ffd0d0; border-color:#a82a2a; }
+  body.night #rulerBox .r-actions button { background:#2a0909; color:#ff8a8a; border-color:#5a1919; }
+  body.night #switcher { background:rgba(18,4,4,.94); border-color:#5a1919; }
+  body.night #switcher button { color:#a85252; }
+  body.night #switcher button.active { background:#3a0c0c; color:#ff7b7b; box-shadow:inset 0 0 0 1px #ff5a5a; }
+
+  #chartsView {
+    display:none; min-height:100%; padding:74px 24px 64px;
+    font:15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    color:var(--v-ink);
+    background:
+      radial-gradient(1200px 500px at 50% -10%, rgba(61,255,122,.08), transparent 60%),
+      repeating-linear-gradient(to bottom, rgba(61,255,122,.035) 0 1px, transparent 1px 4px),
+      var(--v-bg);
+  }
+  .charts-wrap { max-width:860px; margin:0 auto; }
+  .charts-wrap .prompt { color:var(--v-muted); font-size:13px; margin:0 0 8px; }
+  .charts-wrap .prompt b { color:var(--v-accent); font-weight:600; }
+  .charts-wrap h1 {
+    margin:0; font-size:30px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--v-accent); text-shadow:0 0 12px rgba(61,255,122,.35);
+  }
+  .charts-wrap .sub { margin:8px 0 20px; color:var(--v-muted); }
+  .charts-wrap section {
+    background:var(--v-panel); border:1px solid var(--v-line);
+    padding:16px 18px; margin:0 0 14px;
+  }
+  .charts-wrap h2 { margin:0 0 8px; font-size:16px; color:var(--v-accent); font-weight:600; }
+  .charts-wrap h2::before { content:"> "; color:var(--v-muted); }
+  .charts-wrap p, .charts-wrap li { color:var(--v-muted); }
+  .charts-wrap a { color:var(--v-accent); }
+  .charts-wrap ul { margin:8px 0 0; padding-left:18px; }
+  .charts-wrap .note { border-color:#6a5420; }
+  .charts-wrap .note p { color:var(--v-warn); margin:0; }
+  .charts-wrap footer { text-align:center; color:#4d6b52; font-size:11px; padding:12px 16px 0; }
+  #chartList { list-style:none; padding-left:0; margin:10px 0 12px; display:grid; gap:8px; }
+  #chartList li {
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    padding:8px 12px; border:1px solid var(--v-line); background:#070c08;
+  }
+  #chartList .size { color:var(--v-muted); font-size:12px; white-space:nowrap; }
+
+  #home {
+    position:fixed; bottom:24px; left:12px; z-index:10;
+    background:#fff; padding:7px 12px; border-radius:8px;
+    text-decoration:none; color:#234; box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  body.mode-charts #home {
+    background:var(--v-panel); color:var(--v-accent);
+    border:1px solid var(--v-line); box-shadow:0 2px 10px rgba(0,0,0,.45);
+    font-family:ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size:13px;
+  }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<div id="switcher" role="tablist" aria-label="Map view">
+  <button id="tab-maps" role="tab" aria-selected="true" class="active" type="button">Street Maps</button>
+  <button id="tab-charts" role="tab" aria-selected="false" type="button">Nautical Charts</button>
+</div>
+
+<div id="mapsView">
+  <div id="map"></div>
+  <div id="panel">
+    <input id="q" type="search" placeholder="Search place or lat, lon (e.g. 47.61, -122.33)…" autocomplete="off">
+    <div id="results"></div>
+    <div id="navTools">
+      <button id="btnRuler" type="button" title="Click points on the map to measure distance and bearing">Ruler</button>
+      <button id="btnGrid" type="button" title="Toggle latitude/longitude grid lines">Grid</button>
+      <button id="btnNight" type="button" title="Toggle low-glare red night mode">Night</button>
+    </div>
+    <div id="rulerBox">
+      <div class="r-main" id="rulerMain">Click two or more points on the map</div>
+      <div class="r-sub" id="rulerSub">Distance in nautical miles and statute miles, plus bearing.</div>
+      <div class="r-actions">
+        <button id="btnRulerUndo" type="button">Undo</button>
+        <button id="btnRulerClear" type="button">Clear</button>
+      </div>
+    </div>
+  </div>
+  <div id="detail">Street-level detail</div>
+  <button id="chartToolsBtn" type="button">Chart Files &amp; VHF</button>
+  <div id="chartWarn">NOAA snapshot · Not for navigation</div>
+  <div id="coords" title="Click to copy coordinates">47° 36.60' N, 122° 19.80' W · 47.6100, -122.3300</div>
+  <div id="msg"></div>
+</div>
+
+<div id="chartsView">
+  <div class="charts-wrap">
+    <p class="prompt"><b>vault@offline</b>:~$ open maps/charts</p>
+    <h1>Nautical charts</h1>
+    <p class="sub">NOAA charts for Puget Sound, the San Juans, and the coast.</p>
+
+    <section>
+      <h2>Chart files</h2>
+      <p id="chartStatus">Checking <code>maps/charts/</code>…</p>
+      <ul id="chartList" style="display:none;"></ul>
+      <p><a href="charts/" target="_blank">Open the chart files folder</a></p>
+    </section>
+
+    <section>
+      <h2>Also on the water</h2>
+      <ul>
+        <li><a href="../guides/On%20the%20water/VHF%20Mayday%20card.html" target="_blank">VHF Mayday card</a></li>
+      </ul>
+    </section>
+
+    <section class="note">
+      <h2>Not for navigation</h2>
+      <p>Charts on this drive are a snapshot from when it was made. They are not a replacement for current, official charts.</p>
+    </section>
+
+    <footer>Chart data from NOAA, where noted on each chart</footer>
+  </div>
+</div>
+
+<a id="home" href="../">← Vault home</a>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="vendor/basemaps.js"></script>
+<script>
+(function () {
+  // Pacific Northwest detail area. Keep in sync with the bbox used in BUILD-GUIDE.md.
+  var PNW = { w: -125.0, s: 41.9, e: -116.0, n: 49.1 };
+  var PNW_MAG_DECL_EAST = 15.0; // Approximate Puget Sound / PNW east declination (degrees E)
+  var DETAIL_MIN_ZOOM = 10;
+  var base = location.href.replace(/[?#].*$/, "").replace(/[^\/]*$/, "");
+  var mapInstance = null;
+  var hasNauticalLayer = false;
+  var hasSeamarksLayer = false;
+  var hasSouthAmericaLayer = false;
+  var hasChartLayers = false; // NOAA nautical.pmtiles, South America charts, and/or OpenSeaMap seamarks.pmtiles
+  var pnwLayerIds = [];
+  var worldSymbolIds = [];
+  var currentMode = "maps";
+  var chartsLoaded = false;
+
+  // ---------- View switcher (Street Maps / Nautical Charts) ----------
+  var tabMaps = document.getElementById("tab-maps");
+  var tabCharts = document.getElementById("tab-charts");
+  var mapsView = document.getElementById("mapsView");
+  var chartsView = document.getElementById("chartsView");
+  var chartToolsBtn = document.getElementById("chartToolsBtn");
+  var chartWarn = document.getElementById("chartWarn");
+
+  var NAUTICAL_BOUNDS = { w: -125.0, s: 46.1, e: -122.0, n: 49.1 };
+  function inNautical(lng, lat) {
+    return lng >= NAUTICAL_BOUNDS.w && lng <= NAUTICAL_BOUNDS.e && lat >= NAUTICAL_BOUNDS.s && lat <= NAUTICAL_BOUNDS.n;
+  }
+
+  function applyNauticalVisibility() {
+    if (!mapInstance || !hasChartLayers) return;
+    var show = currentMode === "charts";
+    ["nautical-layer", "south-america-nautical-layer", "seamarks-layer"].forEach(function (id) {
+      if (mapInstance.getLayer(id)) mapInstance.setLayoutProperty(id, "visibility", show ? "visible" : "none");
+    });
+    pnwLayerIds.forEach(function (id) {
+      if (mapInstance.getLayer(id)) mapInstance.setLayoutProperty(id, "visibility", show ? "none" : "visible");
+    });
+    if (show) {
+      worldSymbolIds.forEach(function (id) {
+        if (mapInstance.getLayer(id)) mapInstance.setLayoutProperty(id, "visibility", "none");
+      });
+      var dEl = document.getElementById("detail");
+      if (dEl) dEl.style.display = "none";
+      var c = mapInstance.getCenter();
+      if (mapInstance.getZoom() < 5 || (inNautical(c.lng, c.lat) && mapInstance.getZoom() < 8)) {
+        mapInstance.jumpTo({ center: [-122.45, 47.65], zoom: 10 });
+      }
+    } else if (typeof window._updateDetail === "function") {
+      window._updateDetail(true);
+    }
+  }
+
+  function setMode(mode, forceFilesPanel) {
+    currentMode = mode;
+    var isCharts = mode === "charts";
+    var showFiles = isCharts && (forceFilesPanel || !hasChartLayers);
+    mapsView.style.display = showFiles ? "none" : "block";
+    chartsView.style.display = showFiles ? "block" : "none";
+    tabMaps.className = isCharts ? "" : "active";
+    tabCharts.className = isCharts ? "active" : "";
+    tabMaps.setAttribute("aria-selected", String(!isCharts));
+    tabCharts.setAttribute("aria-selected", String(isCharts));
+    document.body.classList.toggle("mode-charts", showFiles);
+    chartToolsBtn.style.display = (isCharts && hasChartLayers && !showFiles) ? "block" : "none";
+    chartWarn.style.display = (isCharts && hasChartLayers && !showFiles) ? "block" : "none";
+    if (showFiles) {
+      loadChartsList();
+    } else {
+      applyNauticalVisibility();
+      if (mapInstance) setTimeout(function () { mapInstance.resize(); }, 0);
+    }
+  }
+
+  tabMaps.addEventListener("click", function () { setMode("maps"); });
+  tabCharts.addEventListener("click", function () { setMode("charts", false); });
+  chartToolsBtn.addEventListener("click", function () { setMode("charts", true); });
+
+  // Night mode toggle works anytime
+  var btnNight = document.getElementById("btnNight");
+  btnNight.addEventListener("click", function () {
+    var on = document.body.classList.toggle("night");
+    btnNight.classList.toggle("on", on);
+  });
+
+  function formatBytes(b) {
+    if (!b || b < 0) return "";
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB";
+    if (b >= 1024) return Math.round(b / 1024) + " KB";
+    return b + " B";
+  }
+
+  function loadChartsList() {
+    if (chartsLoaded) return;
+    chartsLoaded = true;
+    var status = document.getElementById("chartStatus");
+    var list = document.getElementById("chartList");
+    if (location.protocol.indexOf("http") !== 0) {
+      status.textContent = "Start the vault launcher to browse chart files.";
+      return;
+    }
+    fetch(base + "charts/", { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("missing"); return r.json(); })
+      .then(function (items) {
+        var files = (items || []).filter(function (it) {
+          return it && !it.is_dir && it.name && it.name !== "PUT-FILES-HERE.txt" && it.name.charAt(0) !== ".";
+        });
+        if (!files.length) {
+          status.textContent = "No NOAA chart files added yet. Drop PDFs or chart files into maps/charts/ and refresh.";
+          return;
+        }
+        status.textContent = files.length + " chart file" + (files.length === 1 ? "" : "s") + " ready:";
+        list.innerHTML = "";
+        files.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (it) {
+          var li = document.createElement("li");
+          var a = document.createElement("a");
+          a.href = "charts/" + encodeURIComponent(it.name);
+          a.target = "_blank";
+          a.textContent = it.name;
+          var sz = document.createElement("span");
+          sz.className = "size";
+          sz.textContent = formatBytes(it.size);
+          li.appendChild(a);
+          li.appendChild(sz);
+          list.appendChild(li);
+        });
+        list.style.display = "grid";
+      })
+      .catch(function () {
+        status.textContent = "Printable NOAA charts live in maps/charts/.";
+      });
+  }
+
+  if (location.hash === "#charts" || location.search.indexOf("view=charts") !== -1) {
+    setMode("charts");
+  }
+
+  // ---------- Coordinate & geodesic helpers ----------
+  function fmtDMm(val, isLat) {
+    var hemi = isLat ? (val >= 0 ? "N" : "S") : (val >= 0 ? "E" : "W");
+    var a = Math.abs(val);
+    var deg = Math.floor(a);
+    var min = (a - deg) * 60;
+    if (min >= 59.995) { deg += 1; min = 0; }
+    return deg + "° " + (min < 10 ? "0" : "") + min.toFixed(2) + "' " + hemi;
+  }
+
+  function fmtCoordLine(lat, lng) {
+    return fmtDMm(lat, true) + ", " + fmtDMm(lng, false) + " · " + lat.toFixed(4) + ", " + lng.toFixed(4);
+  }
+
+  function parseCoords(text) {
+    var s = text.trim();
+    if (!s) return null;
+    // Decimal pair: "47.61, -122.33" or "47.61N 122.33W"
+    var m = s.match(/^([+-]?\d+(?:\.\d+)?)\s*°?\s*([NSns])?\s*[,;\s]+\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([EWew])?$/);
+    if (m) {
+      var lat = parseFloat(m[1]), lng = parseFloat(m[3]);
+      if (m[2] && /[Ss]/.test(m[2])) lat = -Math.abs(lat);
+      if (m[4] && /[Ww]/.test(m[4])) lng = -Math.abs(lng);
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat: lat, lon: lng };
+    }
+    // DMm or DMS pair: "47° 36.6' N, 122° 19.8' W" or "47 36 36 N 122 19 48 W"
+    var dms = s.match(/^(\d{1,2})\s*[°\s]\s*(\d{1,2}(?:\.\d+)?)\s*['′\s]?\s*(?:(\d{1,2}(?:\.\d+)?)\s*["″]?)?\s*([NSns])\s*[,;\s]+\s*(\d{1,3})\s*[°\s]\s*(\d{1,2}(?:\.\d+)?)\s*['′\s]?\s*(?:(\d{1,2}(?:\.\d+)?)\s*["″]?)?\s*([EWew])$/);
+    if (dms) {
+      var la = parseInt(dms[1], 10) + parseFloat(dms[2]) / 60 + (dms[3] ? parseFloat(dms[3]) / 3600 : 0);
+      var lo = parseInt(dms[5], 10) + parseFloat(dms[6]) / 60 + (dms[7] ? parseFloat(dms[7]) / 3600 : 0);
+      if (/[Ss]/.test(dms[4])) la = -la;
+      if (/[Ww]/.test(dms[8])) lo = -lo;
+      if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) return { lat: la, lon: lo };
+    }
+    return null;
+  }
+
+  function toRad(d) { return d * Math.PI / 180; }
+  function toDeg(r) { return r * 180 / Math.PI; }
+
+  // Returns { nm, mi, km, bearing } between [lng1, lat1] and [lng2, lat2]
+  function legMetrics(p1, p2) {
+    var R = 6371.0088;
+    var lat1 = toRad(p1[1]), lat2 = toRad(p2[1]);
+    var dLat = lat2 - lat1, dLon = toRad(p2[0] - p1[0]);
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    var km = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    var y = Math.sin(dLon) * Math.cos(lat2);
+    var x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+    var brg = (toDeg(Math.atan2(y, x)) + 360) % 360;
+    return { km: km, nm: km / 1.852, mi: km / 1.609344, bearing: brg };
+  }
+
+  function inPnw(lng, lat) {
+    return lng >= PNW.w && lng <= PNW.e && lat >= PNW.s && lat <= PNW.n;
+  }
+
+  function fmtBrg(d) {
+    var n = Math.round(d) % 360;
+    return (n < 10 ? "00" : n < 100 ? "0" : "") + n + "°";
+  }
+
+  // ---------- Street Maps (MapLibre + PMTiles) ----------
+  function fail(html) {
+    var m = document.getElementById("msg");
+    m.innerHTML = html;
+    m.style.display = "flex";
+  }
+
+  if (location.protocol.indexOf("http") !== 0) {
+    fail("<div><b>The vault isn't running.</b><br>Start the vault with the START file for your computer (Windows, Mac or Linux) first.</div>");
+    return;
+  }
+  if (!window.maplibregl || !window.pmtiles || !window.basemaps) {
+    fail("<div><b>Map software is missing.</b><br>The files in maps/vendor weren't copied to the drive.</div>");
+    return;
+  }
+
+  var protocol = new pmtiles.Protocol();
+  maplibregl.addProtocol("pmtiles", protocol.tile);
+
+  function flavor() {
+    if (basemaps.namedFlavor) return basemaps.namedFlavor("light");
+    return "light"; // older @protomaps/basemaps versions take the theme name
+  }
+  function layersFor(sourceName) {
+    var ls = basemaps.layers(sourceName, flavor(), { lang: "en" });
+    ls.forEach(function (l) { l.id = sourceName + ":" + l.id; });
+    return ls;
+  }
+
+  function exists(url) {
+    return fetch(url, { method: "HEAD" }).then(function (r) { return r.ok; }, function () { return false; });
+  }
+
+  Promise.all([exists(base + "world.pmtiles"), exists(base + "pnw.pmtiles"), exists(base + "nautical.pmtiles"), exists(base + "seamarks.pmtiles"), exists(base + "south-america-nautical.pmtiles")]).then(function (has) {
+    var hasWorld = has[0], hasPnw = has[1], hasNautical = has[2], hasSeamarks = has[3], hasSouthAmerica = has[4];
+    hasSouthAmericaLayer = hasSouthAmerica;
+    hasNauticalLayer = hasNautical;
+    hasSeamarksLayer = hasSeamarks;
+    hasChartLayers = hasNautical || hasSeamarks || hasSouthAmerica;
+    var warnParts = [];
+    if (hasNautical) warnParts.push("NOAA");
+    if (hasSouthAmerica) warnParts.push("South America (Peru DIHIDRONAV, Argentina SHN, Brazil DHN)");
+    if (hasSeamarks) warnParts.push("OpenSeaMap");
+    if (warnParts.length) chartWarn.textContent = warnParts.join(" + ") + " snapshot · Not for navigation";
+    if (!hasWorld && !hasPnw && !hasNautical && !hasSeamarks && !hasSouthAmerica) {
+      fail("<div><b>No map files found.</b><br>Expected maps/world.pmtiles, maps/nautical.pmtiles, maps/south-america-nautical.pmtiles, and/or maps/seamarks.pmtiles on the drive.</div>");
+      return;
+    }
+
+    var sources = {}, layers = [];
+    if (hasWorld) {
+      sources.world = { type: "vector", url: "pmtiles://" + base + "world.pmtiles", attribution: "© OpenStreetMap contributors" };
+      layers = layers.concat(layersFor("world"));
+    }
+    if (hasPnw) {
+      sources.pnw = { type: "vector", url: "pmtiles://" + base + "pnw.pmtiles", attribution: "© OpenStreetMap contributors" };
+      var pl = layersFor("pnw");
+      pl.forEach(function (l) { l.minzoom = Math.max(l.minzoom || 0, DETAIL_MIN_ZOOM); });
+      layers = layers.concat(pl.filter(function (l) { return l.type !== "background"; }));
+    }
+    if (hasNautical) {
+      sources.nautical = { type: "raster", url: "pmtiles://" + base + "nautical.pmtiles", tileSize: 256, attribution: "NOAA Office of Coast Survey (Not for navigation)" };
+      layers.push({
+        id: "nautical-layer",
+        type: "raster",
+        source: "nautical",
+        layout: { visibility: currentMode === "charts" ? "visible" : "none" },
+        paint: { "raster-opacity": 1, "raster-fade-duration": 0 }
+      });
+    }
+    if (hasSouthAmerica) {
+      // Free official South America raster charts (Peru DIHIDRONAV, Argentina SHN, Brazil DHN),
+      // drawn above the NOAA charts and below the OpenSeaMap seamarks.
+      sources.southAmericaNautical = { type: "raster", url: "pmtiles://" + base + "south-america-nautical.pmtiles", tileSize: 256, attribution: "Peru DIHIDRONAV, Argentina SHN, Brazil DHN (Not for navigation)" };
+      layers.push({
+        id: "south-america-nautical-layer",
+        type: "raster",
+        source: "southAmericaNautical",
+        layout: { visibility: currentMode === "charts" ? "visible" : "none" },
+        paint: { "raster-opacity": 1, "raster-fade-duration": 0 }
+      });
+    }
+    if (hasSeamarks) {
+      // OpenSeaMap seamarks (buoys, lights, beacons, anchorages) drawn above the NOAA charts.
+      sources.seamarks = { type: "raster", url: "pmtiles://" + base + "seamarks.pmtiles", tileSize: 256, attribution: "© OpenSeaMap contributors (Not for navigation)" };
+      layers.push({
+        id: "seamarks-layer",
+        type: "raster",
+        source: "seamarks",
+        layout: { visibility: currentMode === "charts" ? "visible" : "none" },
+        paint: { "raster-opacity": 1, "raster-fade-duration": 0 }
+      });
+    }
+
+    var map = new maplibregl.Map({
+      container: "map",
+      style: {
+        version: 8,
+        glyphs: base + "vendor/fonts/{fontstack}/{range}.pbf",
+        sprite: base + "vendor/sprites/v4/light",
+        sources: sources,
+        layers: layers
+      },
+      center: [-122.33, 47.61],
+      zoom: 6,
+      hash: true,
+      fadeDuration: 0,
+      maxTileCacheSize: 64
+    });
+    mapInstance = map;
+    map.addControl(new maplibregl.NavigationControl(), "top-right");
+    if ("geolocation" in navigator) {
+      var geolocate = new maplibregl.GeolocateControl({
+        positionOptions: { enableHighAccuracy: true, timeout: 10000 },
+        trackUserLocation: true,
+        showUserHeading: true,
+        showAccuracyCircle: true
+      });
+      map.addControl(geolocate, "top-right");
+      geolocate.on("geolocate", function (e) {
+        if (e && e.coords) showCoords(e.coords.latitude, e.coords.longitude);
+      });
+    }
+    map.addControl(new maplibregl.ScaleControl({ unit: "nautical" }), "bottom-right");
+    map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-right");
+
+    // Track PNW detail layers and world symbols so Nautical Charts mode skips double-rendering them.
+    pnwLayerIds = hasPnw ? layers.filter(function (l) { return l.id.indexOf("pnw:") === 0; }).map(function (l) { return l.id; }) : [];
+    worldSymbolIds = hasWorld ? layers.filter(function (l) { return l.id.indexOf("world:") === 0 && l.type === "symbol"; }).map(function (l) { return l.id; }) : [];
+    var detailOn = null;
+    function updateDetail(force) {
+      if (currentMode === "charts" && hasChartLayers) {
+        document.getElementById("detail").style.display = "none";
+        return;
+      }
+      if (!hasPnw) {
+        if (force) {
+          worldSymbolIds.forEach(function (id) {
+            if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+          });
+        }
+        document.getElementById("detail").style.display = "none";
+        return;
+      }
+      var c = map.getCenter();
+      var on = map.getZoom() >= DETAIL_MIN_ZOOM && inPnw(c.lng, c.lat);
+      if (!force && on === detailOn) return;
+      detailOn = on;
+      worldSymbolIds.forEach(function (id) { map.setLayoutProperty(id, "visibility", on ? "none" : "visible"); });
+      document.getElementById("detail").style.display = on ? "block" : "none";
+    }
+    window._updateDetail = updateDetail;
+
+    // Live coordinates bar
+    var coordsEl = document.getElementById("coords");
+    var lastCoordText = coordsEl.textContent;
+    function showCoords(lat, lng) {
+      lastCoordText = fmtCoordLine(lat, lng);
+      coordsEl.textContent = lastCoordText;
+    }
+    map.on("mousemove", function (e) { showCoords(e.lngLat.lat, e.lngLat.lng); });
+    map.on("move", function () { var c = map.getCenter(); showCoords(c.lat, c.lng); });
+    coordsEl.addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastCoordText).then(function () {
+          coordsEl.textContent = "Copied: " + lastCoordText;
+          setTimeout(function () { coordsEl.textContent = lastCoordText; }, 1200);
+        }, function () {});
+      }
+    });
+
+    map.on("load", function () {
+      updateDetail();
+      if (currentMode === "charts" && hasChartLayers) setMode("charts", false);
+      setupRuler(map);
+      setupGraticule(map);
+    });
+    map.on("moveend", updateDetail);
+
+    setupSearch(map);
+  });
+
+  // ---------- Distance & Bearing Ruler ----------
+  function setupRuler(map) {
+    var btn = document.getElementById("btnRuler");
+    var box = document.getElementById("rulerBox");
+    var mainEl = document.getElementById("rulerMain");
+    var subEl = document.getElementById("rulerSub");
+    var active = false;
+    var pts = [];
+
+    map.addSource("ruler-src", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "ruler-line", type: "line", source: "ruler-src",
+      filter: ["==", "$type", "LineString"],
+      paint: { "line-color": "#d92b2b", "line-width": 2.5, "line-dasharray": [3, 2] }
+    });
+    map.addLayer({
+      id: "ruler-pts", type: "circle", source: "ruler-src",
+      filter: ["==", "$type", "Point"],
+      paint: { "circle-radius": 5, "circle-color": "#fff", "circle-stroke-color": "#d92b2b", "circle-stroke-width": 2 }
+    });
+
+    function redraw() {
+      var feats = pts.map(function (p) { return { type: "Feature", geometry: { type: "Point", coordinates: p } }; });
+      if (pts.length >= 2) {
+        feats.push({ type: "Feature", geometry: { type: "LineString", coordinates: pts } });
+      }
+      map.getSource("ruler-src").setData({ type: "FeatureCollection", features: feats });
+
+      if (pts.length === 0) {
+        mainEl.textContent = "Click two or more points on the map";
+        subEl.textContent = "Distance in nautical miles and statute miles, plus bearing.";
+      } else if (pts.length === 1) {
+        mainEl.textContent = "Start: " + fmtDMm(pts[0][1], true) + ", " + fmtDMm(pts[0][0], false);
+        subEl.textContent = "Click a second point to measure distance and bearing.";
+      } else {
+        var totalNm = 0, totalMi = 0, last = null;
+        for (var i = 1; i < pts.length; i++) {
+          last = legMetrics(pts[i - 1], pts[i]);
+          totalNm += last.nm;
+          totalMi += last.mi;
+        }
+        var pA = pts[pts.length - 2], pB = pts[pts.length - 1];
+        var brgStr = fmtBrg(last.bearing) + "T";
+        if (inPnw(pA[0], pA[1]) && inPnw(pB[0], pB[1])) {
+          var mag = (last.bearing - PNW_MAG_DECL_EAST + 360) % 360;
+          brgStr += " / " + fmtBrg(mag) + "M (PNW ~15°E)";
+        }
+        mainEl.textContent = totalNm.toFixed(2) + " nm (" + totalMi.toFixed(2) + " mi) · " + brgStr;
+        subEl.textContent = pts.length === 2
+          ? "1 leg · Reverse: " + fmtBrg((last.bearing + 180) % 360) + "T"
+          : (pts.length - 1) + " legs · Last leg: " + last.nm.toFixed(2) + " nm";
+      }
+    }
+
+    btn.addEventListener("click", function () {
+      active = !active;
+      btn.classList.toggle("on", active);
+      box.style.display = active ? "block" : "none";
+      map.getCanvas().style.cursor = active ? "crosshair" : "";
+    });
+    document.getElementById("btnRulerUndo").addEventListener("click", function () { pts.pop(); redraw(); });
+    document.getElementById("btnRulerClear").addEventListener("click", function () { pts = []; redraw(); });
+    map.on("click", function (e) {
+      if (!active) return;
+      pts.push([e.lngLat.lng, e.lngLat.lat]);
+      redraw();
+    });
+  }
+
+  // ---------- Lat/Lon Graticule Grid ----------
+  function setupGraticule(map) {
+    var btn = document.getElementById("btnGrid");
+    var on = false;
+
+    map.addSource("grat-src", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "grat-lines", type: "line", source: "grat-src",
+      filter: ["==", "$type", "LineString"],
+      paint: { "line-color": "#335577", "line-width": 1, "line-opacity": 0.35 }
+    });
+    map.addLayer({
+      id: "grat-labels", type: "symbol", source: "grat-src",
+      filter: ["==", "$type", "Point"],
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11,
+        "text-allow-overlap": true
+      },
+      paint: { "text-color": "#224466", "text-halo-color": "rgba(255,255,255,.85)", "text-halo-width": 1.5 }
+    });
+
+    function fmtGridLabel(val, isLat, step) {
+      var hemi = isLat ? (val >= 0 ? "N" : "S") : (val >= 0 ? "E" : "W");
+      var a = Math.abs(val);
+      if (step >= 1) return Math.round(a) + "°" + hemi;
+      var deg = Math.floor(a + 1e-9);
+      var min = Math.round((a - deg) * 60);
+      if (min === 60) { deg += 1; min = 0; }
+      return deg + "°" + (min < 10 ? "0" : "") + min + "'" + hemi;
+    }
+
+    function updateGrid() {
+      var src = map.getSource("grat-src");
+      if (!src) return;
+      if (!on) {
+        src.setData({ type: "FeatureCollection", features: [] });
+        return;
+      }
+      var z = map.getZoom();
+      var step = z < 4 ? 10 : z < 6 ? 5 : z < 8 ? 1 : z < 10 ? 0.5 : z < 12 ? (1 / 6) : z < 14 ? (1 / 12) : (1 / 60);
+      var b = map.getBounds();
+      var w = Math.max(-180, Math.floor(b.getWest() / step) * step);
+      var e = Math.min(180, Math.ceil(b.getEast() / step) * step);
+      var s = Math.max(-85, Math.floor(b.getSouth() / step) * step);
+      var n = Math.min(85, Math.ceil(b.getNorth() / step) * step);
+      var feats = [];
+      var labelLat = b.getSouth() + (b.getNorth() - b.getSouth()) * 0.08;
+      var labelLng = b.getWest() + (b.getEast() - b.getWest()) * 0.06;
+
+      for (var lng = w; lng <= e + 1e-9; lng += step) {
+        if (feats.length > 300) break;
+        feats.push({ type: "Feature", geometry: { type: "LineString", coordinates: [[lng, s], [lng, n]] } });
+        feats.push({ type: "Feature", properties: { label: fmtGridLabel(lng, false, step) }, geometry: { type: "Point", coordinates: [lng, labelLat] } });
+      }
+      for (var lat = s; lat <= n + 1e-9; lat += step) {
+        if (feats.length > 600) break;
+        feats.push({ type: "Feature", geometry: { type: "LineString", coordinates: [[w, lat], [e, lat]] } });
+        feats.push({ type: "Feature", properties: { label: fmtGridLabel(lat, true, step) }, geometry: { type: "Point", coordinates: [labelLng, lat] } });
+      }
+      src.setData({ type: "FeatureCollection", features: feats });
+    }
+
+    btn.addEventListener("click", function () {
+      on = !on;
+      btn.classList.toggle("on", on);
+      updateGrid();
+    });
+    map.on("moveend", function () { if (on) updateGrid(); });
+  }
+
+  // ---------- Place & Coordinate Search (maps/places.tsv) ----------
+  function fold(s) {
+    return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : s.toLowerCase();
+  }
+
+  function setupSearch(map) {
+    var q = document.getElementById("q"), box = document.getElementById("results");
+    var places = null, loading = null, hits = [], sel = -1, marker = null;
+
+    function load() {
+      if (loading) return loading;
+      loading = fetch(base + "places.tsv").then(function (r) {
+        if (!r.ok) throw new Error("missing");
+        return r.text();
+      }).then(function (txt) {
+        places = txt.split("\n").filter(Boolean).map(function (line) {
+          var f = line.split("\t");
+          return { name: f[0], key: fold(f[1] || f[0]), lat: +f[2], lon: +f[3], cc: f[4], region: f[5], pop: +f[6] || 0 };
+        });
+      }).catch(function () {
+        places = [];
+        q.placeholder = "Enter lat, lon (place search not installed)";
+      });
+      return loading;
+    }
+
+    function search(text) {
+      var res = [];
+      var coord = parseCoords(text);
+      if (coord) {
+        res.push({
+          name: fmtDMm(coord.lat, true) + ", " + fmtDMm(coord.lon, false),
+          lat: coord.lat, lon: coord.lon, region: "Coordinates", cc: "", pop: 0, isCoord: true
+        });
+      }
+      var t = fold(text.trim());
+      if (t.length < 2 || !places) return res;
+      var starts = [], contains = [];
+      for (var i = 0; i < places.length && starts.length < 15; i++) {
+        var k = places[i].key;
+        if (k.indexOf(t) === 0) starts.push(places[i]);
+        else if (contains.length < 15 && k.indexOf(t) > 0) contains.push(places[i]);
+      }
+      return res.concat(starts).concat(contains).slice(0, 15);
+    }
+
+    function render() {
+      box.innerHTML = "";
+      hits.forEach(function (p, i) {
+        var d = document.createElement("div");
+        if (i === sel) d.className = "sel";
+        d.appendChild(document.createTextNode(p.name + " "));
+        var s = document.createElement("small");
+        s.textContent = [p.region, p.cc].filter(Boolean).join(", ");
+        d.appendChild(s);
+        d.onclick = function () { go(p); };
+        box.appendChild(d);
+      });
+      box.style.display = hits.length ? "block" : "none";
+    }
+
+    function go(p) {
+      var zoom = p.isCoord ? Math.max(map.getZoom(), 12) : (p.pop > 1000000 ? 10 : p.pop > 100000 ? 12 : 13);
+      map.flyTo({ center: [p.lon, p.lat], zoom: zoom });
+      if (marker) marker.remove();
+      marker = new maplibregl.Marker().setLngLat([p.lon, p.lat]).addTo(map);
+      q.value = p.name;
+      hits = []; render();
+    }
+
+    q.addEventListener("focus", load);
+    q.addEventListener("input", function () {
+      load().then(function () { hits = search(q.value); sel = -1; render(); });
+    });
+    q.addEventListener("keydown", function (e) {
+      if (!hits.length) return;
+      if (e.key === "ArrowDown") { sel = Math.min(sel + 1, hits.length - 1); render(); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); render(); e.preventDefault(); }
+      else if (e.key === "Enter") { go(hits[Math.max(sel, 0)]); }
+      else if (e.key === "Escape") { hits = []; render(); }
+    });
+  }
+})();
+</script>
+</body>
+</html>

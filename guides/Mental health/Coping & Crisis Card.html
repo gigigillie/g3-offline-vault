@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coping &amp; Crisis Card — Offline Vault</title>
+<style>
+  :root {
+    --v-bg: #050805; --v-panel: #0a100c; --v-ink: #c8f5c8; --v-muted: #6f9a74;
+    --v-accent: #3dff7a; --v-line: #1c3a24; --v-warn: #e6c15a; --v-danger: #ff9f5a;
+    --v-input: #071009; --v-primary: #15281b; --v-track: #0f1f14;
+  }
+  body.night {
+    --v-bg: #141311; --v-panel: #1c1b18; --v-ink: #ddd9d0; --v-muted: #9e9a90;
+    --v-accent: #c8b89a; --v-line: #33302a; --v-warn: #e0b878; --v-danger: #e08a7e;
+    --v-input: #1c1b18; --v-primary: #c8b89a; --v-track: #24221d;
+    --v-toward: #c8b89a; --v-away: #e0b878;
+    --bg: #141311; --panel: #1c1b18; --ink: #ddd9d0; --muted: #9e9a90;
+    --accent: #c8b89a; --line: #33302a; --warn: #e0b878; --bad: #e08a7e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--v-bg); color: var(--v-ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--v-line); }
+  header h1 { font-size: 19px; margin: 0; color: var(--v-accent); letter-spacing: .3px; flex: 1 1 auto; }
+  a.home { color: var(--v-ink); text-decoration: none; border: 1px solid var(--v-line); padding: 6px 11px; border-radius: 8px; font-size: 13px; }
+  a.home:hover { border-color: var(--v-accent); color: var(--v-accent); }
+  button { cursor: pointer; border: 1px solid var(--v-line); background: var(--v-panel); color: var(--v-ink); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-family: inherit; }
+  button:hover { border-color: var(--v-accent); }
+  button.primary { background: var(--v-primary); color: var(--v-accent); border-color: var(--v-accent); font-weight: 600; }
+  button.sel { border-color: var(--v-accent); color: var(--v-accent); }
+  nav.jump { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 0; }
+  nav.jump a { color: var(--v-muted); text-decoration: none; border: 1px solid var(--v-line); border-radius: 999px; padding: 3px 11px; font-size: 12.5px; }
+  nav.jump a:hover { color: var(--v-accent); border-color: var(--v-accent); }
+  main { padding: 14px 18px 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; max-width: 1200px; }
+  section.card { background: var(--v-panel); border: 1px solid var(--v-line); border-radius: 10px; padding: 14px 16px 16px; }
+  section.card.wide { grid-column: 1 / -1; }
+  h2 { font-size: 15px; color: var(--v-accent); margin: 0 0 6px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  h3 { font-size: 13.5px; color: var(--v-accent); margin: 12px 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  p { margin: 6px 0; }
+  .sub { color: var(--v-muted); font-size: 12.5px; }
+  ol, ul { margin: 6px 0 0 20px; padding: 0; }
+  li { margin: 5px 0; }
+  li b, p b { color: var(--v-ink); }
+  a { color: var(--v-accent); }
+
+  /* Breathing pacer */
+  .modes { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+  .pacer { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .orb-wrap { width: 170px; height: 170px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .orb { width: 150px; height: 150px; border-radius: 50%; border: 2px solid var(--v-accent); background: var(--v-track);
+         display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+         transform: scale(0.62); will-change: transform; }
+  .orb .phase { font-size: 17px; font-weight: 600; color: var(--v-accent); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .orb .count { font-size: 26px; line-height: 1.1; }
+  .pacer-side { flex: 1 1 220px; min-width: 200px; max-width: 460px; }
+  .phasebar { display: flex; gap: 4px; margin-top: 6px; }
+  .phasebar span { flex: 1 1 0; text-align: center; font-size: 11.5px; color: var(--v-muted); border: 1px solid var(--v-line); border-radius: 6px; padding: 2px 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .phasebar span.on { color: var(--v-accent); border-color: var(--v-accent); }
+  .controls { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+
+  /* Contacts */
+  table.contacts { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  table.contacts th { text-align: left; color: var(--v-accent); font-size: 12.5px; padding: 6px 8px; border-bottom: 1px solid var(--v-line); }
+  table.contacts td { padding: 7px 8px; border-bottom: 1px solid var(--v-line); vertical-align: top; }
+  table.contacts td.num { white-space: nowrap; font-weight: 600; color: var(--v-accent); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+  .emergency { border: 1px solid var(--v-accent); border-radius: 10px; padding: 10px 12px; margin: 4px 0 10px; }
+  .lll { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .lll > div { border: 1px solid var(--v-line); border-radius: 8px; padding: 8px 12px; }
+  .disclaimer { margin: 14px 18px 8px; padding: 10px 14px; border: 1px dashed var(--v-warn); border-radius: 10px; color: var(--v-warn); font-size: 13px; max-width: 1164px; }
+  footer.small { color: var(--v-muted); font-size: 12px; padding: 0 18px 20px; }
+  @media print {
+    body, body.night { background: #fff; color: #000; --v-ink: #000; --v-muted: #333; --v-accent: #000; --v-line: #999; --v-panel: #fff; --v-warn: #000; }
+    nav.jump, .controls, .modes, #lightBtn { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="../../">← Vault home</a>
+  <h1>Coping &amp; Crisis Card</h1>
+  <button id="lightBtn" type="button" data-light-toggle aria-pressed="false">Light Mode</button>
+</header>
+
+<nav class="jump" aria-label="Sections">
+  <a href="#breathe">Breathing pacer</a>
+  <a href="#reset">60-second reset</a>
+  <a href="#ground">5-4-3-2-1 grounding</a>
+  <a href="#pfa">Helping someone else</a>
+  <a href="#contacts">Crisis contacts</a>
+  <a href="#guides">Guides in this folder</a>
+</nav>
+
+<main>
+  <!-- 1. Breathing pacer -->
+  <section class="card wide" id="breathe">
+    <h2>1 · Breathing pacer</h2>
+    <p class="sub">Slow, steady breathing with a longer or equal exhale helps settle a racing heart. Sit or stand comfortably. Breathe through the nose if you can. If holding your breath feels uncomfortable, just breathe slowly and skip the holds.</p>
+    <div class="modes" role="group" aria-label="Breathing pattern">
+      <button id="modeBox" class="sel" aria-pressed="true">Box breathing · 4-4-4-4</button>
+      <button id="mode478" aria-pressed="false">Relaxing breath · 4-7-8</button>
+    </div>
+    <div class="pacer">
+      <div class="orb-wrap"><div class="orb" id="orb"><div class="phase" id="phase">Ready</div><div class="count" id="count"></div></div></div>
+      <div class="pacer-side">
+        <div id="patternText" class="sub">Inhale 4s → Hold 4s → Exhale 4s → Hold 4s</div>
+        <div class="phasebar" id="phasebar" aria-hidden="true"></div>
+        <div class="controls">
+          <button id="startBtn" class="primary">▶ Start</button>
+          <span class="sub" id="cycles">Cycles completed: 0 (4 suggested)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 60-second physical reset -->
+  <section class="card" id="reset">
+    <h2>2 · 60-second physical reset</h2>
+    <p class="sub">When panic or adrenaline spikes: pounding heart, shaking, fast breathing, feeling unreal. Work down your body, top to bottom.</p>
+    <ol>
+      <li><b>Physiological sigh (2–3 rounds).</b> Take a breath in through your nose, then a second short sip of air on top to fill your lungs. Let it all out slowly through your mouth, longer than the inhale. Repeat two or three times.</li>
+      <li><b>Cold on the face.</b> Splash cold water on your face, or hold something cold (a wet cloth, a cold drink can) over your eyes and cheeks for about 30 seconds while holding your breath or breathing out slowly. Cool water on your wrists or the back of your neck also helps. Cold on the face triggers the body's "dive reflex," which slows the heart rate.</li>
+      <li><b>Unclench.</b> Let your jaw hang loose, tongue off the roof of your mouth. Drop your shoulders away from your ears. Unclench your fists.</li>
+      <li><b>Feet flat on the floor.</b> Press both feet down. Feel the ground pushing back. Push your legs into the floor for 5 seconds, then release.</li>
+      <li><b>Name it and wait.</b> Say to yourself: "This is adrenaline. It peaks and passes." Stay with slow exhales for a minute or two.</li>
+    </ol>
+  </section>
+
+  <!-- 3. 5-4-3-2-1 grounding -->
+  <section class="card" id="ground">
+    <h2>3 · 5-4-3-2-1 grounding</h2>
+    <p class="sub">Brings attention out of racing thoughts and back to where you are. Say each item out loud or in your head. Go slowly.</p>
+    <ul style="list-style:none; margin-left:0;">
+      <li><b>5 — things you can SEE.</b> Look around and name five: a shadow, a crack in the wall, the color of someone's jacket…</li>
+      <li><b>4 — things you can TOUCH or FEEL.</b> Your feet in your shoes, the chair under you, fabric, cool air on your skin.</li>
+      <li><b>3 — things you can HEAR.</b> Wind, an engine, birds, your own breathing, voices in another room.</li>
+      <li><b>2 — things you can SMELL.</b> Coffee, soap, rain, wood smoke. If nothing, notice the smell of the air.</li>
+      <li><b>1 — thing you can TASTE.</b> What's in your mouth right now, or take a sip of water and notice it.</li>
+    </ul>
+    <p class="sub">Finish by noticing one slow breath. Repeat if you need to.</p>
+  </section>
+
+  <!-- 4. Helping someone else -->
+  <section class="card wide" id="pfa">
+    <h2>4 · Helping someone else in acute distress — Psychological First Aid: Look · Listen · Link</h2>
+    <p class="sub">From the WHO <i>Psychological First Aid: Guide for Field Workers</i> and the NCTSN/VA PFA Field Operations Guide (both in this folder). Stay calm yourself; your steadiness helps.</p>
+    <div class="lll">
+      <div>
+        <h3>LOOK</h3>
+        <ul>
+          <li>Check for safety. Don't put yourself or them in more danger.</li>
+          <li>Look for people with obvious urgent needs: injuries, no shelter, separated from family, children alone.</li>
+          <li>Look for people showing serious distress: frozen, unable to move or decide, very agitated, disoriented, or talking about suicide.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>LISTEN</h3>
+        <ul>
+          <li>Approach calmly. Say who you are. Ask if you can help and what they need.</li>
+          <li>Help them feel safe and calm: move somewhere quieter if you can, offer water or a blanket, speak slowly.</li>
+          <li>Listen if they want to talk. Don't pressure them. Don't judge or argue with how they feel.</li>
+          <li>If someone is very upset, help them slow their breathing (use the pacer above together).</li>
+        </ul>
+      </div>
+      <div>
+        <h3>LINK</h3>
+        <ul>
+          <li>Help with basic needs: food, water, warmth, shelter, medical care.</li>
+          <li>Help them get accurate information about what happened and what's next.</li>
+          <li>Connect them with loved ones and people they trust.</li>
+          <li>Link them to further help: medical care, community support, crisis lines (below) when there's signal.</li>
+        </ul>
+      </div>
+    </div>
+    <h3>What not to do</h3>
+    <ul>
+      <li>Don't force anyone to tell their story. Don't make promises you can't keep.</li>
+      <li>Don't tell them to "calm down," "be strong," or that "it could be worse."</li>
+      <li>Don't leave a person who may harm themselves alone if you can safely stay. Ask directly and calmly: "Are you thinking about suicide?" Asking doesn't put the idea in their head. Remove anything they could use to hurt themselves if you can do it safely, and get help (call 911 if there's immediate danger).</li>
+    </ul>
+  </section>
+
+  <!-- 5. Contacts -->
+  <section class="card wide" id="contacts">
+    <h2>5 · Crisis &amp; support contacts <span class="sub">(when you have phone signal)</span></h2>
+    <div class="emergency"><b>Immediate danger to life:</b> call <b>911</b>. <b>On the water:</b> VHF radio <b>Channel 16</b> (hail the Coast Guard) and/or call 911.</div>
+    <table class="contacts">
+      <thead><tr><th>Service</th><th>How to reach</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><b>988 Suicide &amp; Crisis Lifeline</b> (US)</td><td class="num">Call or text 988</td><td>Free, confidential, 24/7/365. For suicidal thoughts, emotional distress, or substance use concerns, for yourself or someone else.</td></tr>
+        <tr><td><b>9-8-8 Suicide Crisis Helpline</b> (Canada)</td><td class="num">Call or text 988</td><td>24 hours a day, every day. If safety is at risk, call 9-1-1.</td></tr>
+        <tr><td><b>Crisis Text Line</b> (US)</td><td class="num">Text HOME to 741741</td><td>Free, confidential, 24/7 text support from a trained crisis counselor.</td></tr>
+        <tr><td><b>King County Crisis Line</b> (Crisis Connections, Washington)</td><td class="num">1-866-427-4747<br><span class="sub">1-866-4-CRISIS</span></td><td>24-hour King County crisis line. Crisis Connections also routes crisis services through 988.</td></tr>
+        <tr><td><b>SAMHSA National Helpline</b></td><td class="num">1-800-662-4357<br><span class="sub">1-800-662-HELP</span><br><span class="sub">TTY 1-800-487-4889</span></td><td>Free, confidential, 24/7 treatment referral and information for mental health and substance use (English and Spanish).</td></tr>
+        <tr><td><b>Washington Recovery Help Line</b> (Crisis Connections)</td><td class="num">1-866-789-1511</td><td>24/7 help for substance use and problem gambling, and referrals.</td></tr>
+      </tbody>
+    </table>
+    <p class="sub">Numbers checked against the official sites (988lifeline.org, 988.ca, crisistextline.org, kingcounty.gov, crisisconnections.org, samhsa.gov) in December 2026.</p>
+  </section>
+
+  <!-- Guides -->
+  <section class="card wide" id="guides">
+    <h2>Guides in this folder</h2>
+    <ul>
+      <li><a href="WHO-Doing-What-Matters-in-Times-of-Stress.pdf">WHO — Doing What Matters in Times of Stress: An Illustrated Guide</a> <span class="sub">(grounding, unhooking from thoughts, acting on your values, being kind to yourself)</span></li>
+      <li><a href="WHO-Psychological-First-Aid-Field-Guide.pdf">WHO — Psychological First Aid: Guide for Field Workers</a></li>
+      <li><a href="NCTSN-VA-Psychological-First-Aid-Guide.pdf">NCTSN / VA National Center for PTSD — Psychological First Aid Field Operations Guide, 2nd Edition</a></li>
+    </ul>
+  </section>
+</main>
+
+<div class="disclaimer">These are practical self-help and first-aid steps, not medical or mental-health treatment. If you or someone else is in danger, call 911 (or VHF Channel 16 on the water) as soon as you can.</div>
+<footer class="small">Offline Vault · works fully offline · no internet or external files needed.</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Night mode ----------
+
+  // ---------- Breathing pacer ----------
+  var PATTERNS = {
+    box: { label: 'Inhale 4s → Hold 4s → Exhale 4s → Hold 4s',
+           phases: [ { name: 'Inhale', secs: 4, kind: 'in' }, { name: 'Hold', secs: 4, kind: 'hold-in' },
+                     { name: 'Exhale', secs: 4, kind: 'out' }, { name: 'Hold', secs: 4, kind: 'hold-out' } ] },
+    r478: { label: 'Inhale 4s → Hold 7s → Exhale 8s',
+           phases: [ { name: 'Inhale', secs: 4, kind: 'in' }, { name: 'Hold', secs: 7, kind: 'hold-in' },
+                     { name: 'Exhale', secs: 8, kind: 'out' } ] }
+  };
+  var mode = 'box';
+  var running = false;
+  var startTime = 0;
+  var rafId = null;
+  var timerId = null;
+
+  var orb = document.getElementById('orb');
+  var phaseEl = document.getElementById('phase');
+  var countEl = document.getElementById('count');
+  var phasebar = document.getElementById('phasebar');
+  var patternText = document.getElementById('patternText');
+  var cyclesEl = document.getElementById('cycles');
+  var startBtn = document.getElementById('startBtn');
+  var modeBox = document.getElementById('modeBox');
+  var mode478 = document.getElementById('mode478');
+
+  function buildPhasebar() {
+    phasebar.innerHTML = '';
+    var ph = PATTERNS[mode].phases;
+    for (var i = 0; i < ph.length; i++) {
+      var s = document.createElement('span');
+      s.textContent = ph[i].name + ' ' + ph[i].secs;
+      s.style.flex = ph[i].secs + ' 1 0';
+      phasebar.appendChild(s);
+    }
+    patternText.textContent = PATTERNS[mode].label;
+  }
+
+  function resetView() {
+    phaseEl.textContent = 'Ready';
+    countEl.textContent = '';
+    orb.style.transform = 'scale(0.62)';
+    var spans = phasebar.getElementsByTagName('span');
+    for (var i = 0; i < spans.length; i++) { spans[i].className = ''; }
+    cyclesEl.textContent = 'Cycles completed: 0 (4 suggested)';
+  }
+
+  function setMode(m) {
+    mode = m;
+    modeBox.className = (m === 'box') ? 'sel' : '';
+    mode478.className = (m === 'r478') ? 'sel' : '';
+    modeBox.setAttribute('aria-pressed', m === 'box' ? 'true' : 'false');
+    mode478.setAttribute('aria-pressed', m === 'r478' ? 'true' : 'false');
+    buildPhasebar();
+    if (running) { startTime = now(); tick(); }
+    else { resetView(); }
+  }
+  function resetViewKeepCycles() {
+    if (!running) { resetView(); }
+  }
+
+  function now() {
+    return (window.performance && performance.now) ? performance.now() : new Date().getTime();
+  }
+
+  function tick() {
+    if (!running) { return; }
+    var ph = PATTERNS[mode].phases;
+    var cycleLen = 0, i;
+    for (i = 0; i < ph.length; i++) { cycleLen += ph[i].secs; }
+    var elapsed = (now() - startTime) / 1000;
+    var cycles = Math.floor(elapsed / cycleLen);
+    var t = elapsed - cycles * cycleLen;
+    var idx = 0, acc = 0;
+    for (i = 0; i < ph.length; i++) {
+      if (t < acc + ph[i].secs) { idx = i; break; }
+      acc += ph[i].secs;
+    }
+    var p = ph[idx];
+    var into = t - acc;
+    var frac = Math.max(0, Math.min(1, into / p.secs));
+
+    var ease = 0.5 - 0.5 * Math.cos(Math.PI * frac);
+
+    phaseEl.textContent = p.name;
+    countEl.textContent = String(Math.max(1, Math.ceil(p.secs - into)));
+    cyclesEl.textContent = 'Cycles completed: ' + cycles + ' (4 suggested)';
+
+    var scale;
+    if (p.kind === 'in') { scale = 0.62 + 0.38 * ease; }
+    else if (p.kind === 'out') { scale = 1.0 - 0.38 * ease; }
+    else if (p.kind === 'hold-in') { scale = 1.0; }
+    else { scale = 0.62; }
+    orb.style.transform = 'scale(' + scale.toFixed(3) + ')';
+
+    var spans = phasebar.getElementsByTagName('span');
+    for (i = 0; i < spans.length; i++) { spans[i].className = (i === idx) ? 'on' : ''; }
+  }
+
+  function loop() {
+    tick();
+    if (!running) { return; }
+    if (window.requestAnimationFrame) { rafId = window.requestAnimationFrame(loop); }
+  }
+
+  function start() {
+    running = true;
+    startTime = now();
+    startBtn.textContent = '■ Stop';
+    startBtn.className = '';
+    if (timerId) { clearInterval(timerId); }
+    // setInterval keeps ticking even if requestAnimationFrame is throttled; rAF gives smoother motion.
+    timerId = setInterval(tick, 100);
+    if (window.requestAnimationFrame) { rafId = window.requestAnimationFrame(loop); }
+    tick();
+  }
+
+  function stop() {
+    running = false;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    if (rafId && window.cancelAnimationFrame) { window.cancelAnimationFrame(rafId); rafId = null; }
+    startBtn.textContent = '▶ Start';
+    startBtn.className = 'primary';
+    resetView();
+  }
+
+  startBtn.addEventListener('click', function () { if (running) { stop(); } else { start(); } });
+  modeBox.addEventListener('click', function () { setMode('box'); });
+  mode478.addEventListener('click', function () { setMode('r478'); });
+
+  // Space bar toggles start/stop when focus isn't on a button or link
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if ((e.key === ' ' || e.keyCode === 32) && tag !== 'button' && tag !== 'a') {
+      e.preventDefault();
+      if (running) { stop(); } else { start(); }
+    }
+  });
+
+  buildPhasebar();
+  resetView();
+})();
+</script>
+</body>
+</html>
