@@ -171,7 +171,7 @@
 <div id="mapsView">
   <div id="map"></div>
   <div id="panel">
-    <input id="q" type="search" placeholder="Search place or lat, lon (e.g. 47.61, -122.33)…" autocomplete="off">
+    <input id="q" type="search" placeholder="Search place, street address, or lat, lon (e.g. 47.61, -122.33)…" autocomplete="off">
     <div id="results"></div>
     <div id="navTools">
       <button id="btnRuler" type="button" title="Click points on the map to measure distance and bearing">Ruler</button>
@@ -228,6 +228,7 @@
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <script src="vendor/basemaps.js"></script>
+<script src="vendor/address-search.js"></script>
 <script>
 (function () {
   // Pacific Northwest detail area. Keep in sync with the bbox used in BUILD-GUIDE.md.
@@ -752,7 +753,7 @@
     map.on("moveend", function () { if (on) updateGrid(); });
   }
 
-  // ---------- Place & Coordinate Search (maps/places.tsv) ----------
+  // ---------- Place, Address & Coordinate Search (maps/places.tsv, maps/addresses.bin) ----------
   function fold(s) {
     return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : s.toLowerCase();
   }
@@ -760,6 +761,9 @@
   function setupSearch(map) {
     var q = document.getElementById("q"), box = document.getElementById("results");
     var places = null, loading = null, hits = [], sel = -1, marker = null;
+    var addr = window.G3AddressSearch ? window.G3AddressSearch.create(base + "addresses.bin") : null;
+    var addrTimer = null, reqSeq = 0, hintText = "";
+
 
     function load() {
       if (loading) return loading;
@@ -800,6 +804,13 @@
 
     function render() {
       box.innerHTML = "";
+      if (hintText) {
+        var h = document.createElement("div");
+        var hs = document.createElement("small");
+        hs.textContent = hintText;
+        h.appendChild(hs);
+        box.appendChild(h);
+      }
       hits.forEach(function (p, i) {
         var d = document.createElement("div");
         if (i === sel) d.className = "sel";
@@ -810,28 +821,57 @@
         d.onclick = function () { go(p); };
         box.appendChild(d);
       });
-      box.style.display = hits.length ? "block" : "none";
+      box.style.display = (hits.length || hintText) ? "block" : "none";
     }
 
     function go(p) {
-      var zoom = p.isCoord ? Math.max(map.getZoom(), 12) : (p.pop > 1000000 ? 10 : p.pop > 100000 ? 12 : 13);
+      var zoom = p.isAddr ? (p.kind === "house" ? 17 : 15) : p.isCoord ? Math.max(map.getZoom(), 12) : (p.pop > 1000000 ? 10 : p.pop > 100000 ? 12 : 13);
       map.flyTo({ center: [p.lon, p.lat], zoom: zoom });
       if (marker) marker.remove();
       marker = new maplibregl.Marker().setLngLat([p.lon, p.lat]).addTo(map);
       q.value = p.name;
-      hits = []; render();
+      hits = []; hintText = ""; render();
     }
 
     q.addEventListener("focus", load);
+    function mergeHits(placeHits, addrHits) {
+      var coords = placeHits.filter(function (p) { return p.isCoord; });
+      var named = placeHits.filter(function (p) { return !p.isCoord; });
+      return coords.concat(addrHits).concat(named).slice(0, 15);
+    }
+
     q.addEventListener("input", function () {
-      load().then(function () { hits = search(q.value); sel = -1; render(); });
+      var my = ++reqSeq;
+      var text = q.value;
+      clearTimeout(addrTimer);
+      hintText = "";
+      load().then(function () {
+        if (my !== reqSeq) return;
+        var placeHits = search(text);
+        hits = placeHits; sel = -1; render();
+        if (!addr || text.trim().length < 3) return;
+        addrTimer = setTimeout(function () {
+          addr.search(text, { limit: 8 }).then(function (r) {
+            if (my !== reqSeq) return;
+            var addrHits = (r.results || []).filter(function (a) {
+              return typeof a.lat === "number" && typeof a.lon === "number";
+            }).map(function (a) {
+              return { name: a.label, region: a.sublabel || "", cc: "", lat: a.lat, lon: a.lon, pop: 0, isAddr: true, kind: a.kind };
+            });
+            hintText = r.hint || "";
+            hits = mergeHits(placeHits, addrHits);
+            sel = -1;
+            render();
+          }).catch(function () {});
+        }, 250);
+      });
     });
     q.addEventListener("keydown", function (e) {
       if (!hits.length) return;
       if (e.key === "ArrowDown") { sel = Math.min(sel + 1, hits.length - 1); render(); e.preventDefault(); }
       else if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); render(); e.preventDefault(); }
       else if (e.key === "Enter") { go(hits[Math.max(sel, 0)]); }
-      else if (e.key === "Escape") { hits = []; render(); }
+      else if (e.key === "Escape") { hits = []; hintText = ""; render(); }
     });
   }
 })();
