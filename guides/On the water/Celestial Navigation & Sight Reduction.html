@@ -10596,7 +10596,6 @@ window.addEventListener('DOMContentLoaded', () => {
   showTab(savedTab);
   ['alm', 'sr'].forEach(p => { setNow(p); $('' + p + 'Now').addEventListener('click', () => { setNow(p); p === 'alm' ? computeAlmanac() : computeSight(); }); });
   $('nsDate').value = fmtUTCdate(new Date());
-  setNight(night);
 
   $('almForm').addEventListener('submit', e => { e.preventDefault(); computeAlmanac(); });
   $('srForm').addEventListener('submit', e => { e.preventDefault(); computeSight(); });
