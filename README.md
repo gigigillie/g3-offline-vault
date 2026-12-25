@@ -376,6 +376,7 @@ Any PDF you drop into `guides/` (subfolders are fine) shows up on the Guides pag
 - `guides/On the water/Celestial Navigation & Sight Reduction.html`
 - `guides/Marine & Shop/Marine Electrical & Fuel Calculator.html`
 - `guides/Comms & Radio/Puget Sound Emergency Frequencies.html`
+- `guides/PNW Disasters & Survival/Power Outage Quick Card.html`
 
 **Free US federal public-domain PDFs** (good default set):
 
@@ -398,6 +399,16 @@ Any PDF you drop into `guides/` (subfolders are fine) shows up on the Guides pag
 
 - Hesperian: *Where There Is No Doctor*, *Where There Is No Dentist* — [hesperian.org](https://hesperian.org/)
 - WHO publications that are free for personal use — [who.int](https://www.who.int/publications)
+
+**Additional animal-health, pest-identification, and boat-building PDFs** (save each file under the path shown):
+
+| Save as | Document | Where |
+|---|---|---|
+| `guides/Medical & First Aid/FAO-Manual-for-the-Primary-Animal-Health-Care-Worker-1994.pdf` | FAO *A manual for the primary animal health care worker* (1994) | [FAO Open Knowledge](https://openknowledge.fao.org/handle/20.500.14283/t0690e) |
+| `guides/Medical & First Aid/USGS-Field-Manual-of-Wildlife-Diseases-1999.pdf` | USGS *Field Manual of Wildlife Diseases* (1999) | [pubs.usgs.gov](https://pubs.usgs.gov/itr/1999/field_manual_of_wildlife_diseases.pdf) |
+| `guides/Medical & First Aid/CDC-Pictorial-Keys-Arthropods-Reptiles-Birds-and-Mammals-of-Public-Health-Significance.pdf` | CDC *Pictorial Keys: Arthropods, Reptiles, Birds and Mammals of Public Health Significance* | [scacm.org](https://www.scacm.org/free/CDC_Pictorial%20Keys.pdf) |
+| `guides/Marine & Shop/FAO-Step-by-Step-Guide-Building-Traditional-Double-Ended-Timber-Fishing-Craft-2013.pdf` | FAO *Step-by-Step Guide to Building a Traditional Double-Ended Timber Fishing Craft* (2013) | [fao.org](https://www.fao.org/4/i3282e/i3282e00.pdf) |
+| `guides/Marine & Shop/FAO-Fishing-Boat-Designs-V-Bottom-Planked-and-Plywood-Construction-2004.pdf` | FAO *Fishing Boat Designs: V-Bottom Planked and Plywood Construction* (2004) | [fao.org](https://www.fao.org/4/y5649e/) |
 
 Download PDFs with `curl -L -C -` into the matching `guides/` subfolder.
 

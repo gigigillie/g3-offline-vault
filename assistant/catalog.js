@@ -100,6 +100,12 @@ window.VAULT_CATALOG = [
     desc: "Interactive breathing pacer, 5-4-3-2-1 grounding steps, and crisis contact numbers (988, 741741).",
     tags: "breathing pacer box breathing grounding panic attack anxiety stress calm crisis 988"
   },
+  {
+    title: "Power Outage Quick Card",
+    url: "/guides/PNW%20Disasters%20%26%20Survival/Power%20Outage%20Quick%20Card.html",
+    desc: "Quick-reference power outage steps: first 15 minutes, fridge and freezer food safety, generator and carbon monoxide safety, cold-weather heat and frozen pipes, utility shutoffs, and saving battery to run the Vault.",
+    tags: "power outage blackout electricity generator carbon monoxide co fridge freezer food safety frozen pipes cold heat utilities breaker gas shutoff battery low power"
+  },
 
   // Marine & Shop PDFs
   {
@@ -560,6 +566,24 @@ window.VAULT_CATALOG = [
     desc: "US Army manual including canine emergency first aid, trauma stabilization, heat injury, and field veterinary care.",
     tags: "dog canine first aid veterinary trauma heatstroke army working dog pet"
   },
+  {
+    title: "USGS Field Manual of Wildlife Diseases (1999)",
+    url: "/guides/Medical%20%26%20First%20Aid/USGS-Field-Manual-of-Wildlife-Diseases-1999.pdf",
+    desc: "USGS field manual on wildlife disease: general field procedures, specimen collection, and bacterial, fungal, viral, parasitic, biotoxin, and chemical diseases of wild birds.",
+    tags: "wildlife disease birds avian cholera botulism field procedures specimen veterinary animal health usgs"
+  },
+  {
+    title: "FAO Manual for the Primary Animal Health Care Worker (1994)",
+    url: "/guides/Medical%20%26%20First%20Aid/FAO-Manual-for-the-Primary-Animal-Health-Care-Worker-1994.pdf",
+    desc: "Illustrated FAO working guide to basic livestock health: cattle, sheep, goats, pigs, horses, poultry, wounds, fractures, parasites, birthing, medicines, and simple veterinary techniques.",
+    tags: "livestock veterinary animal health cattle sheep goat pig horse poultry wounds fracture parasites bloat rabies farm"
+  },
+  {
+    title: "CDC Pictorial Keys: Arthropods, Reptiles, Birds & Mammals of Public Health Significance",
+    url: "/guides/Medical%20%26%20First%20Aid/CDC-Pictorial-Keys-Arthropods-Reptiles-Birds-and-Mammals-of-Public-Health-Significance.pdf",
+    desc: "Illustrated CDC identification keys for venomous and medically important animals, including black widow and brown recluse spiders, scorpions, ticks, stinging insects, and venomous snakes of the United States.",
+    tags: "venomous poisonous spider black widow brown recluse scorpion tick bee wasp snake rattlesnake coral identification cdc insect"
+  },
 
   // Water, Sanitation & Rainwater (PNW Disasters & Survival)
   {
@@ -643,6 +667,18 @@ window.VAULT_CATALOG = [
     url: "/guides/Marine%20%26%20Shop/Navy-Steelworker-Vol1-NAVEDTRA-14250.pdf",
     desc: "US Navy handbook on arc welding, oxyacetylene cutting and brazing, metallurgy, rigging, and sheet metal fabrication.",
     tags: "welding metalwork steelworker arc welding brazing cutting fabrication shop navy"
+  },
+  {
+    title: "FAO Step-by-Step Guide to Building a Traditional Double-Ended Timber Fishing Craft (2013)",
+    url: "/guides/Marine%20%26%20Shop/FAO-Step-by-Step-Guide-Building-Traditional-Double-Ended-Timber-Fishing-Craft-2013.pdf",
+    desc: "Photo step-by-step FAO guide to building a small traditional double-ended wooden fishing boat: timber, keel, stem, frames, planking, and fastenings.",
+    tags: "boat building boatbuilding wooden boat timber fishing craft skiff planking keel frames fao marine"
+  },
+  {
+    title: "FAO Fishing Boat Designs: V-Bottom Boats of Planked and Plywood Construction (2004)",
+    url: "/guides/Marine%20%26%20Shop/FAO-Fishing-Boat-Designs-V-Bottom-Planked-and-Plywood-Construction-2004.pdf",
+    desc: "FAO designs and construction instructions for small V-bottom fishing boats from about 5.2 to 8.5 metres, in both planked wood and plywood, with frames, scantlings, and equipment.",
+    tags: "boat building boatbuilding plywood v-bottom skiff wooden boat plans construction fao marine"
   },
 
   // Comms & Navigation Rules
