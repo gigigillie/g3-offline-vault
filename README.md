@@ -250,7 +250,7 @@ python X:\system\build-places.py cities500.txt admin1CodesASCII.txt X:\maps\plac
 
 ### Optional global street address search → `maps/addresses.bin`
 
-This is optional. Place search works without it. Building the address index needs a C++17 compiler, `zlib`, `zstd`, a lot of temporary disk space, and several hours.
+This is optional. When `maps/addresses.bin` is present, the Maps search box uses it for street addresses. Search still works for places and coordinates without it. Building the address index needs a C++17 compiler, `zlib`, `zstd`, a lot of temporary disk space, and several hours.
 
 1. Download the Photon planet JSONL dump (~27 GB compressed) onto a disk with spare room, **not** necessarily the thumb drive:
 
