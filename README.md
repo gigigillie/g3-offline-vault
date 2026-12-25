@@ -489,6 +489,7 @@ Plug the drive into a blue USB 3 port or a USB-C port when you have one.
 | **Windows** | Double-click `START-Windows.bat` |
 | **macOS** | Double-click `START-Mac.command` |
 | **Linux** | Right-click `START-Linux.sh` → Run as a Program, or run `./START-Linux.sh` in a terminal |
+| **Android / LineageOS** | In Termux, run `bash START-Termux.sh` (see below) |
 
 A small black window opens, then the vault opens in your browser at [http://127.0.0.1:8090](http://127.0.0.1:8090). Keep the black window open while you use the vault.
 
@@ -510,6 +511,39 @@ The launcher starts three local servers, all bound to `127.0.0.1`:
 Nothing on the vault is reachable from the rest of the network.
 
 Clicking a home-page tile opens Encyclopedia, Maps, Guides, or Assistant in a named tab. Clicking the same tile again switches back to that tab instead of opening another copy.
+
+### Android / LineageOS (Termux)
+
+Android mounts USB drives, microSD cards, and shared storage as **noexec**, so the desktop programs in `bin/` cannot run there. Start the vault from Termux instead; it uses Termux’s own Android builds of the same programs.
+
+1. Install Termux from F-Droid: [https://f-droid.org/packages/com.termux/](https://f-droid.org/packages/com.termux/). The Google Play build is outdated and no longer updated.
+2. In Termux, grant storage access once:
+
+```bash
+termux-setup-storage
+```
+
+3. One-time online setup. This installs `caddy`, `kiwix-tools`, `llama-cpp`, and `python`:
+
+```bash
+bash <path-to-vault>/START-Termux.sh --setup
+```
+
+4. Daily launch (works fully offline):
+
+```bash
+bash <path-to-vault>/START-Termux.sh
+```
+
+Then open [http://127.0.0.1:8090](http://127.0.0.1:8090) in the browser. Keep Termux open while you use the vault. Press `Ctrl+C` in Termux to stop.
+
+The launcher auto-picks `tiny` under 6 GB of RAM, or `small` at 6 GB or more. To choose a model yourself:
+
+```bash
+VAULT_MODEL=tiny|small|large bash <path-to-vault>/START-Termux.sh
+```
+
+Sally’s in-page model switcher cannot swap models on Android. Stop the vault and restart it with `VAULT_MODEL` to change models.
 
 ---
 
