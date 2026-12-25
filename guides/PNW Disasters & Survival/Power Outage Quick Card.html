@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Outage Quick Card — Offline Vault</title>
+<style>
+  :root {
+    --v-bg: #050805; --v-panel: #0a100c; --v-ink: #c8f5c8; --v-muted: #6f9a74;
+    --v-accent: #3dff7a; --v-line: #1c3a24; --v-warn: #e6c15a; --v-danger: #ff9f5a;
+    --v-input: #071009; --v-primary: #15281b; --v-track: #0f1f14;
+  }
+  body.night {
+    --v-bg: #141311; --v-panel: #1c1b18; --v-ink: #ddd9d0; --v-muted: #9e9a90;
+    --v-accent: #c8b89a; --v-line: #33302a; --v-warn: #e0b878; --v-danger: #e08a7e;
+    --v-input: #1c1b18; --v-primary: #c8b89a; --v-track: #24221d;
+    --v-toward: #c8b89a; --v-away: #e0b878;
+    --bg: #141311; --panel: #1c1b18; --ink: #ddd9d0; --muted: #9e9a90;
+    --accent: #c8b89a; --line: #33302a; --warn: #e0b878; --bad: #e08a7e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--v-bg); color: var(--v-ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--v-line); }
+  header h1 { font-size: 19px; margin: 0; color: var(--v-accent); letter-spacing: .3px; flex: 1 1 auto; }
+  a.home { color: var(--v-ink); text-decoration: none; border: 1px solid var(--v-line); padding: 6px 11px; border-radius: 8px; font-size: 13px; }
+  a.home:hover { border-color: var(--v-accent); color: var(--v-accent); }
+  button { cursor: pointer; border: 1px solid var(--v-line); background: var(--v-panel); color: var(--v-ink); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-family: inherit; }
+  button:hover { border-color: var(--v-accent); }
+  nav.jump { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 0; }
+  nav.jump a { color: var(--v-muted); text-decoration: none; border: 1px solid var(--v-line); border-radius: 999px; padding: 3px 11px; font-size: 12.5px; }
+  nav.jump a:hover { color: var(--v-accent); border-color: var(--v-accent); }
+  main { padding: 14px 18px 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; max-width: 1200px; }
+  section.card { background: var(--v-panel); border: 1px solid var(--v-line); border-radius: 10px; padding: 14px 16px 16px; }
+  section.card.wide { grid-column: 1 / -1; }
+  h2 { font-size: 15px; color: var(--v-accent); margin: 0 0 6px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  h3 { font-size: 13.5px; color: var(--v-accent); margin: 12px 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  p { margin: 6px 0; }
+  .sub { color: var(--v-muted); font-size: 12.5px; }
+  ol, ul { margin: 6px 0 0 20px; padding: 0; }
+  li { margin: 5px 0; }
+  li b, p b, td b { color: var(--v-ink); }
+  a { color: var(--v-accent); }
+  .callout { border-left: 3px solid var(--v-danger); padding: 4px 10px; margin: 8px 0; }
+  .dont { color: var(--v-danger); }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13.5px; }
+  th { text-align: left; color: var(--v-accent); font-size: 12.5px; padding: 6px 8px; border-bottom: 1px solid var(--v-line); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--v-line); vertical-align: top; }
+  .steps { counter-reset: s; list-style: none; margin-left: 0; }
+  .steps li { position: relative; padding-left: 30px; }
+  .steps > li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--v-accent); color: var(--v-accent); text-align: center; line-height: 20px; font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .files { list-style: none; margin-left: 0; }
+  .files li { margin: 6px 0; }
+  .disclaimer { margin: 14px 18px 8px; padding: 10px 14px; border: 1px dashed var(--v-warn); border-radius: 10px; color: var(--v-warn); font-size: 13px; max-width: 1164px; }
+  footer.small { color: var(--v-muted); font-size: 12px; padding: 0 18px 20px; max-width: 1200px; }
+  @media print {
+    body, body.night { background: #fff; color: #000; --v-ink: #000; --v-muted: #333; --v-accent: #000; --v-line: #999; --v-panel: #fff; --v-warn: #000; --v-danger: #000; --v-input: #fff; }
+    nav.jump, #lightBtn, a.home { display: none; }
+    main { display: block; }
+    section.card { break-inside: avoid; margin-bottom: 10px; }
+    a { color: #000; text-decoration: none; }
+  }
+</style>
+<link rel="stylesheet" href="/system/dad-mode.css">
+<script src="/system/dad-mode.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="../../">← Vault home</a>
+  <a class="home" href="../">← Guides</a>
+  <h1>Power Outage Quick Card</h1>
+  <button id="lightBtn" type="button" data-light-toggle aria-pressed="false">Light Mode</button>
+</header>
+<nav class="jump">
+  <a href="#first">First 15 minutes</a>
+  <a href="#food">Fridge &amp; freezer</a>
+  <a href="#generator">Generators &amp; CO</a>
+  <a href="#heat">Heat, cold &amp; pipes</a>
+  <a href="#utilities">Utilities &amp; power return</a>
+  <a href="#battery">Battery &amp; the Vault</a>
+  <a href="#files">Deeper guides</a>
+</nav>
+<main>
+
+<section class="card" id="first">
+  <h2>First 15 minutes</h2>
+  <p class="sub">Sources: WA Department of Health, “Power Outages and Food Safety”; WA DOH generator and carbon monoxide sheets.</p>
+  <ol class="steps">
+    <li><b>See who else is out.</b> Look outside or check neighbors’ lights. If the whole street is dark, it is a utility outage. If <b>only your home</b> is out, check your own breakers.</li>
+    <li><b>Check your main breaker</b> and the individual breakers. A tripped breaker sits between ON and OFF: push it fully OFF, then back ON. If it trips again right away, leave it off.</li>
+    <li><b>Turn lights and appliances off</b>, even in the dark, so nothing surges on when power returns. <b>Unplug computers, TVs and other surge-sensitive electronics.</b> Leave the refrigerator and freezer plugged in, doors closed.</li>
+    <li><b>Leave one lamp switched on</b> so you know when the power is back.</li>
+    <li><b>Use flashlights or glow sticks, not candles</b> (candles cause fires). Keep a battery or hand-crank radio for news.</li>
+    <li><b>Report the outage</b> to your electric utility if a cell phone or a corded landline works. Cordless phones usually stop when the power is out.</li>
+    <li>If anyone depends on <b>life-sustaining medical equipment</b>, follow their backup plan and call for help early. Register that equipment with the utility ahead of time.</li>
+  </ol>
+  <p class="sub">Stay away from downed power lines and from sagging trees with broken limbs. Treat every downed line as live.</p>
+</section>
+
+<section class="card" id="food">
+  <h2>Fridge &amp; freezer food safety</h2>
+  <p class="sub">Sources: WA DOH “Power Outages and Food Safety”; USDA Food Safety and Inspection Service guidance on power outages.</p>
+  <ul>
+    <li><b>Keep the refrigerator and freezer doors closed.</b> Every opening lets cold air out.</li>
+    <li>Eat perishable food that spoils fastest first, while it is still cold.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Where the food is</th><th>Stays safe if the door stays closed</th></tr></thead>
+    <tbody>
+      <tr><td>Refrigerator</td><td>About <b>4 hours</b> (keeps food below 40°F / 4°C)</td></tr>
+      <tr><td>Freezer, half full</td><td>About <b>24 hours</b></td></tr>
+      <tr><td>Freezer, full</td><td>About <b>48 hours</b></td></tr>
+    </tbody>
+  </table>
+  <p class="sub">WA DOH: a refrigerator’s freezer keeps food frozen for up to a day, and a separate fully loaded freezer for about two days.</p>
+  <h3>If the outage lasts longer</h3>
+  <ul>
+    <li><b>Group frozen items together</b> so they keep each other cold. Fill empty space with bags of ice.</li>
+    <li>Move food to a cooler packed with ice or snow. Use blocks or bags of ice for refrigerator food; dry ice can keep frozen food frozen. <b>Don’t handle dry ice with bare hands.</b></li>
+    <li>Food kept outside in winter can still warm in the sun or freeze and thaw. Keep it <b>closed up so animals can’t get to it</b>, and check that it is still cold.</li>
+  </ul>
+  <div class="callout">
+    <b>When in doubt, throw it out.</b> Discard meat, poultry, seafood, dairy, eggs and cooked leftovers that have been <b>above 40°F (4°C) for 2 hours or more</b>, or that no longer feel cold. <b>Never taste food to see if it is safe</b> — it can look and smell fine and still make you sick.
+  </div>
+</section>
+
+<section class="card" id="generator">
+  <h2>Generators &amp; carbon monoxide (CO)</h2>
+  <p class="sub">Sources: WA DOH “Generator Use During a Power Outage” and “Carbon Monoxide Safety”.</p>
+  <div class="callout">
+    <b>Carbon monoxide is invisible, has no smell, and can kill in minutes.</b> A portable generator makes it whenever it runs.
+  </div>
+  <ul>
+    <li><b>Run a generator outdoors only, at least 20 feet</b> from the house and away from doors, windows and vents.</li>
+    <li><b class="dont">Never</b> run it in a garage, carport, porch, basement, crawlspace or other enclosed or partly enclosed area, <b>even with the doors and windows open</b> or fans running.</li>
+    <li>Keep the generator dry. Don’t run it in rain or wet conditions; use a dry surface under an open, canopy-like cover, and dry your hands before touching it.</li>
+    <li>Use <b>battery-operated CO alarms</b> or alarms with battery backup, and test them.</li>
+    <li>Don’t overload it. If it can’t run everything at once, stagger what you plug in.</li>
+  </ul>
+  <h3>Connect it safely</h3>
+  <ul>
+    <li><b>Plug appliances directly into the generator</b>, or use a <b>heavy-duty, outdoor-rated extension cord</b> rated at least equal to the total load of what you connect.</li>
+    <li><b class="dont">Never backfeed:</b> never power the house by plugging a generator into a wall outlet. It can electrocute utility workers or neighbors on the same line.</li>
+    <li>The only safe way to power house wiring is a <b>transfer switch installed by a qualified electrician</b>.</li>
+  </ul>
+  <h3>Fuel</h3>
+  <ul>
+    <li><b>Shut the generator off and let it cool before refueling.</b> Gasoline spilled on hot engine parts can ignite.</li>
+    <li>Store fuel in an approved safety can, outside living areas, in a locked shed or other protected place.</li>
+  </ul>
+  <div class="callout">
+    <b>CO symptoms:</b> headache, dizziness, weakness, nausea, fatigue, confusion. If you feel sick, dizzy or weak while a generator or fuel-burning heater is running, <b>get into fresh air right away</b> — don’t delay. Move anyone affected to fresh air and get emergency medical help; tell them you suspect carbon monoxide.
+  </div>
+</section>
+
+<section class="card" id="heat">
+  <h2>Heat, cold weather &amp; pipe freeze</h2>
+  <p class="sub">Sources: WA DOH “Power Outages and Food Safety” and “Carbon Monoxide Safety”.</p>
+  <h3>Stay warm</h3>
+  <ul>
+    <li><b>Gather everyone into one interior room.</b> Close doors to unused rooms.</li>
+    <li><b>Layer clothing</b>, wear a hat, and use blankets or sleeping bags. Close curtains and seal drafts under doors with towels.</li>
+    <li>Watch infants, older adults and anyone who is ill for signs of getting too cold.</li>
+  </ul>
+  <div class="callout">
+    <h3 class="dont">Never heat indoors with</h3>
+    <ul>
+      <li><b>Gas ovens or gas ranges</b> — not even for a short time.</li>
+      <li><b>Charcoal grills</b>, or gas or charcoal grills of any kind, indoors, in tents, or in garages.</li>
+      <li><b>Outdoor propane heaters</b>, camp stoves, or a generator.</li>
+    </ul>
+    They use up oxygen and make carbon monoxide. Use battery flashlights instead of candles.
+  </div>
+  <h3>If the house may drop below freezing</h3>
+  <ul>
+    <li><b>Open cabinet doors under sinks</b> on exterior walls so household heat can reach the pipes.</li>
+    <li><b>Let faucets on exterior walls drip</b> a slow trickle, cold and hot.</li>
+    <li>If you will be away, or the cold is severe: <b>shut off the main house water valve and open the lowest faucet</b> to drain the pipes. Keep some stored water for drinking.</li>
+    <li>If a pipe freezes, don’t use an open flame to thaw it. Thaw slowly with warm air, and know where the shutoff is in case it bursts.</li>
+  </ul>
+</section>
+
+<section class="card" id="utilities">
+  <h2>Utilities &amp; when power returns</h2>
+  <p class="sub">Sources: Seattle Office of Emergency Management, “Controlling Utilities in a Disaster”; WA DOH “Power Outages and Food Safety”.</p>
+  <h3>When to shut off the main breaker</h3>
+  <ul>
+    <li><b>Flooding</b> is reaching, or may reach, the electrical panel or outlets.</li>
+    <li>You see or smell <b>damaged wiring, a damaged meter, sparking, or burning</b>.</li>
+    <li>Downed or sparking lines are touching the house.</li>
+    <li>Before a storm or disaster when you expect damage — or, if advised, before power surges back.</li>
+  </ul>
+  <p class="sub">Know where the main breaker is, and make sure everyone responsible in the household can turn it off. If water is on the floor near the panel, don’t touch it — stay clear and call for help.</p>
+  <h3>If you smell or hear gas</h3>
+  <div class="callout">
+    <ul>
+      <li><b>Leave the building immediately</b> and get everyone out.</li>
+      <li><b>Don’t use light switches, appliances, phones or flames</b>, and don’t start a car nearby.</li>
+      <li>From outside, call 911 and your gas utility.</li>
+      <li>If it is safe and you know how, shut the gas off at the meter: turn the valve a quarter turn so the lever is crosswise to the pipe. <b>Once the gas is off, leave it off.</b></li>
+      <li><b>Don’t turn the gas back on or relight appliances yourself.</b> Have the gas company inspect the system and relight them.</li>
+    </ul>
+    <p class="sub">If you don’t smell or hear gas escaping, you probably don’t need to shut the gas off.</p>
+  </div>
+  <h3>Water</h3>
+  <ul>
+    <li>Conserve water, especially if you use a well (the pump needs power).</li>
+    <li>Shut off the <b>main house water valve</b> if pipes are broken — not the street valve at the curb.</li>
+  </ul>
+  <h3>When the power comes back</h3>
+  <ol class="steps">
+    <li>When the lamp you left on lights up, <b>wait at least 15 minutes</b> before turning other appliances back on (WA DOH).</li>
+    <li><b>Turn heavy appliances back on one at a time</b>, a few minutes apart, so the returning power isn’t overloaded.</li>
+    <li>Check the refrigerator and freezer, then plug sensitive electronics back in.</li>
+    <li>If breakers trip, lights flicker, or you smell burning, turn the main breaker off and call the utility or an electrician.</li>
+  </ol>
+</section>
+
+<section class="card" id="battery">
+  <h2>Conserving battery &amp; running the Vault</h2>
+  <ul>
+    <li><b>Dim the screen</b> and turn on <b>Low Power Mode</b>.</li>
+    <li>Turn on <b>Airplane Mode</b> and turn Wi-Fi and Bluetooth off when you don’t need them. The Vault runs on this computer with no network.</li>
+    <li><b>Close unused apps and browser tabs.</b> Keep the Vault pages you need open.</li>
+    <li>Plug the computer into a charged power bank before the battery is low.</li>
+    <li><b>Charge from a car only outdoors</b>, with the exhaust pipe clear of snow, leaves and debris. <b class="dont">Never idle a car in a garage, even with the garage door open.</b></li>
+    <li><b>Use a radio and a headlamp or flashlight for light and news</b> instead of the phone flashlight, so the phone stays available for calls and the Vault.</li>
+  </ul>
+</section>
+
+<section class="card wide" id="files">
+  <h2>Deeper guides in this folder</h2>
+  <ul class="files">
+    <li><a href="./WA-DOH-Generator-Use-During-a-Power-Outage.pdf">Generator Use During a Power Outage</a> — Washington State Department of Health</li>
+    <li><a href="./WA-DOH-Power-Outages-and-Food-Safety.pdf">Power Outages and Food Safety</a> — Washington State Department of Health</li>
+    <li><a href="./WA-DOH-Carbon-Monoxide-Safety.pdf">Carbon Monoxide Safety</a> — Washington State Department of Health</li>
+    <li><a href="./Seattle-OEM-Controlling-Utilities-in-a-Disaster.pdf">Controlling Utilities in a Disaster</a> — Seattle Office of Emergency Management (gas, water and electrical shutoffs)</li>
+    <li><a href="./WA-EMD-2-Weeks-Ready-Individual-Household-Preparedness-Guide.pdf">2 Weeks Ready — Individual &amp; Household Preparedness Guide</a> — Washington Emergency Management Division</li>
+  </ul>
+</section>
+
+</main>
+<div class="disclaimer"><b>Emergency reference only.</b> This card summarizes published guidance from the Washington State Department of Health, Seattle Office of Emergency Management, and USDA. It is not a substitute for your utility, the fire department, or emergency responders. If anyone is in danger, call 911.</div>
+<footer class="small">Offline Vault · works fully offline · Light/Dark mode preference is saved on this device.</footer>
+</body>
+</html>
